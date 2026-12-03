@@ -1,0 +1,10 @@
+# docs-vault 配置。删掉某一行就用默认值；全部可用项见插件 README。
+
+docs_dir = "docs"                 # 现行文档
+history_dir = "docs/history"      # 历史记录：冻结，不进索引，默认不当依据
+glossary = "CONTEXT.md"           # 领域词表；_Avoid_ 行里加粗的弃用叫法会被检查
+
+live_budget = 60                  # 现行层篇数上限，超了就要合并或归档
+index_max_chars = 8000            # 索引字符上限
+claude_md_max_lines = 200         # 根 CLAUDE.md 行数上限
+drift_min_commits = 10            # 管辖代码在文档日期后被提交几次才告警

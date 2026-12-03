@@ -1,0 +1,16 @@
+# 本机工具配置
+.vscode/
+.claude/skills/
+.claude/settings.local.json
+CLAUDE.local.md
+
+# 只留本机的资料
+docs/assignment.md
+
+# Obsidian：只保留链接格式设置
+.obsidian/*
+!.obsidian/app.json
+
+# macOS 生成的附属文件
+._*
+.DS_Store
