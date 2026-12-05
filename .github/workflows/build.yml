@@ -1,0 +1,25 @@
+# 检查 ServiceNow 应用能构建，并且 keys.ts 和代码一致。
+# 只做本地构建，不连接任何 ServiceNow 实例，所以不需要实例的凭证。
+# ATF 测试要在实例上运行，在本机触发，做法见 README.md。
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: servicenow
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: servicenow/package-lock.json
+      - run: npm ci
+      - run: npx now-sdk build --frozenKeys
