@@ -226,3 +226,57 @@ export const rejectedTest = Test(
         })
     }
 )
+
+export const withdrawnBeforeFlowStartsTest = Test(
+    {
+        $id: Now.ID['test-flow-withdrawn-before-start'],
+        name: '审批流程：提交后立刻撤回，不再发审批',
+        description:
+            '员工提交请假申请后不等审批流程启动就把状态改成已撤回，再等 10 秒让审批流程跑完，断言审批状态仍是已取消，并且没有等待中的审批记录。审批流程发审批之前会重新读一次状态，已经不是待审批就结束。',
+        failOnServerError: true,
+    },
+    (atf) => {
+        const manager = atf.server.createUser({
+            $id: Now.ID['t-flow-withdrawn-before-start-user-manager'],
+            firstName: 'ATF',
+            lastName: 'Manager',
+            impersonate: false,
+        })
+        atf.server.createUser({
+            $id: Now.ID['t-flow-withdrawn-before-start-user-employee'],
+            firstName: 'ATF',
+            lastName: 'Employee',
+            fieldValues: { manager: manager.user },
+            impersonate: true,
+        })
+        const leave = atf.server.recordInsert({
+            $id: Now.ID['t-flow-withdrawn-before-start-insert-leave'],
+            table: 'x_2336017_leave_request',
+            fieldValues: { leave_type: 'annual', start_date: '2031-03-03', end_date: '2031-03-04', reason: 'ATF 测试' },
+            enforceSecurity: false,
+        })
+        atf.server.recordUpdate({
+            $id: Now.ID['t-flow-withdrawn-before-start-update-withdraw'],
+            table: 'x_2336017_leave_request',
+            recordId: leave.record_id,
+            fieldValues: { leave_status: 'withdrawn' },
+            enforceSecurity: false,
+        })
+        atf.server.runServerSideScript({
+            $id: Now.ID['t-flow-withdrawn-before-start-wait'],
+            script: Now.include('./wait-for-flow-to-start.server.js'),
+        })
+        atf.server.recordValidation({
+            $id: Now.ID['t-flow-withdrawn-before-start-check-withdrawn'],
+            table: 'x_2336017_leave_request',
+            recordId: leave.record_id,
+            fieldValues: `leave_status=withdrawn^state=7^approval=cancelled`,
+        })
+        atf.server.recordQuery({
+            $id: Now.ID['t-flow-withdrawn-before-start-no-pending-approval'],
+            table: 'sysapproval_approver',
+            fieldValues: `sysapproval=${leave.record_id}^state=requested`,
+            assert: 'no_records_match_query',
+        })
+    }
+)

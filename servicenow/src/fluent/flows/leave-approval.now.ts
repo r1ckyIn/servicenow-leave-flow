@@ -23,6 +23,28 @@ export const leaveApprovalFlow = Flow(
         }
     ),
     (params) => {
+        // 审批流程在后台启动，比提交晚一两秒。这期间申请人可能已经撤回（接口提交后马上撤回时会发生）。
+        // 所以先重新读一次：这条请假申请现在还是待审批才往下走，否则直接结束，不发审批。
+        const stillPending = wfa.action(
+            action.core.lookUpRecord,
+            { $id: Now.ID['leave-flow-recheck-pending'] },
+            {
+                table: 'x_2336017_leave_request',
+                conditions: `sys_id=${wfa.dataPill(params.trigger.current.sys_id, 'string')}^leave_status=pending`,
+                if_multiple_records_are_found_action: 'use_first_record',
+            }
+        )
+        wfa.flowLogic.if(
+            {
+                $id: Now.ID['leave-flow-if-not-pending'],
+                // status 是 0 表示找到了，其他值表示没有找到。
+                condition: `${wfa.dataPill(stillPending.status, 'string')}!=0`,
+            },
+            () => {
+                wfa.flowLogic.endFlow({ $id: Now.ID['leave-flow-end-not-pending'] })
+            }
+        )
+
         // 审批没有落到直属上级时，把转审说明写进活动记录。
         wfa.flowLogic.if(
             {
