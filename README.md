@@ -11,7 +11,7 @@
 
 ## 当前状态
 
-请假申请的 ServiceNow 配置在 `servicenow/` 目录，用 ServiceNow SDK 写成代码。提交、审批、撤回已经在 PDI 上走通；两条业务校验目前只有服务器端校验，浏览器端校验还没有加入。请假代理 Agent 的代码还没有加入。
+请假申请的 ServiceNow 配置在 `servicenow/` 目录，用 ServiceNow SDK 写成代码。提交、审批、撤回已经在 PDI 上走通；两条业务校验的浏览器端校验和服务器端校验都已加入。请假代理 Agent 的代码还没有加入。
 
 ## 文档
 

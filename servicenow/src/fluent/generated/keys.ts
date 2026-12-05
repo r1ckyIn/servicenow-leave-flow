@@ -21,6 +21,18 @@ declare global {
                         table: 'sys_hub_flow'
                         id: '96130ee0739644fc81ee5aeb373b2f95'
                     }
+                    'leave-dates-on-change-end': {
+                        table: 'catalog_script_client'
+                        id: '886579b58ec343e3aa2e241f7b03ac29'
+                    }
+                    'leave-dates-on-change-start': {
+                        table: 'catalog_script_client'
+                        id: 'b5ff744cdcd0419fb464dd10bfa65471'
+                    }
+                    'leave-dates-on-submit': {
+                        table: 'catalog_script_client'
+                        id: '362396c764ee4b448cc6eac671101357'
+                    }
                     'leave-flow-ask-approval': {
                         table: 'sys_hub_action_instance_v2'
                         id: '7dcaf59876a9489aabe03b0bc1e8b1e9'
@@ -48,6 +60,10 @@ declare global {
                     'leave-flow-set-rejected': {
                         table: 'sys_hub_action_instance_v2'
                         id: 'f6c7386732d4402ca2393dc20aacec84'
+                    }
+                    'leave-request-ajax': {
+                        table: 'sys_script_include'
+                        id: '4339cda667364370b6e9c407aacbda68'
                     }
                     'leave-request-block-self-approval': {
                         table: 'sys_script'
@@ -125,6 +141,10 @@ declare global {
                     'src_server_leave-request-access_ts': {
                         table: 'sys_module'
                         id: 'bb967e5696534999963a89d364094897'
+                    }
+                    'src_server_leave-request-client-check_ts': {
+                        table: 'sys_module'
+                        id: 'feca2c177b6449b5b3a8180969dde3fd'
                     }
                     'src_server_leave-request-defaults_ts': {
                         table: 'sys_module'
