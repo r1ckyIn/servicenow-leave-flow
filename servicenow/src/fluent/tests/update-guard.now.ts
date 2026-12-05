@@ -14,7 +14,7 @@ export const withdrawPendingTest = Test(
         $id: Now.ID['test-guard-withdraw-pending'],
         name: '修改和撤回：申请人撤回待审批的请假申请',
         description:
-            '员工提交请假申请后把状态改成已撤回，断言状态变成已撤回，Task 表的 state 变成 7，记录不再 active，审批状态变成已取消。',
+            '员工提交请假申请，等审批发给直属上级后把状态改成已撤回，断言状态变成已撤回，Task 表的 state 变成 7，记录不再 active，审批状态变成已取消，并且没有还在等待的审批记录。审批记录由请假应用的规则和 ServiceNow 自带的规则「Moot Approvals Upon Cancellation」中先执行的那一条取消，这里断言的是两条规则合起来的结果。',
         failOnServerError: true,
     },
     (atf) => {
@@ -37,6 +37,12 @@ export const withdrawPendingTest = Test(
             fieldValues: { leave_type: 'annual', start_date: '2031-03-03', end_date: '2031-03-04', reason: 'ATF 测试' },
             enforceSecurity: false,
         })
+        // 先等审批流程把审批发出去再撤回。审批流程在后台运行，不等的话撤回可能发生在审批发出之前，
+        // 这个测试要测的是「审批已经发出、审批人还没处理」时的撤回。
+        atf.server.runServerSideScript({
+            $id: Now.ID['t-guard-withdraw-pending-wait-requested'],
+            script: Now.include('./wait-for-approval-request.server.js'),
+        })
         atf.server.recordUpdate({
             $id: Now.ID['t-guard-withdraw-pending-update-withdraw'],
             table: 'x_2336017_leave_request',
@@ -49,6 +55,13 @@ export const withdrawPendingTest = Test(
             table: 'x_2336017_leave_request',
             recordId: leave.record_id,
             fieldValues: `leave_status=withdrawn^state=7^active=false^approval=cancelled`,
+        })
+        // 审批人的待办里不再有这条请假申请：没有还在等待的审批记录。
+        atf.server.recordQuery({
+            $id: Now.ID['t-guard-withdraw-pending-no-pending-approval'],
+            table: 'sysapproval_approver',
+            fieldValues: `sysapproval=${leave.record_id}^state=requested`,
+            assert: 'no_records_match_query',
         })
     }
 )
