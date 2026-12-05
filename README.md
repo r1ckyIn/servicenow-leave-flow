@@ -15,7 +15,7 @@
 
 ## 测试
 
-`servicenow/src/fluent/tests/` 里是 21 个 ATF（Automated Test Framework）测试，随应用一起部署，覆盖审批人的确定规则、HR 请假审批组、提交时的校验、修改和撤回的规则、查询范围、审批流程。每个测试自己建测试用户，结束后 ATF 把测试数据回滚。
+`servicenow/src/fluent/tests/` 里是 22 个 ATF（Automated Test Framework）测试，随应用一起部署，覆盖审批人的确定规则、HR 请假审批组、提交时的校验、修改和撤回的规则、查询范围、审批流程。每个测试自己建测试用户，结束后 ATF 把测试数据回滚。
 
 在 `servicenow/` 目录运行整套测试：
 

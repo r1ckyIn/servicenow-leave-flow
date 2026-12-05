@@ -4,7 +4,7 @@ import { hrApplicantExcludedTest, hrNoOtherMemberTest } from './hr-approval-grou
 import { missingReasonTest, missingDateTest, invalidLeaveTypeTest, endBeforeStartTest, overlapTest, overlapWithdrawnTest } from './validation.now'
 import { withdrawPendingTest, contentLockedTest, noDirectApproveTest, othersCannotWithdrawTest, noWriteAccessTest } from './update-guard.now'
 import { queryScopeTest } from './query-scope.now'
-import { approvedThenWithdrawnTest, approvedStartedCannotWithdrawTest, rejectedTest } from './approval-flow.now'
+import { approvedThenWithdrawnTest, approvedStartedCannotWithdrawTest, rejectedTest, withdrawnBeforeFlowStartsTest } from './approval-flow.now'
 
 // 请假申请的全部 ATF 测试。在 servicenow/ 目录用下面的命令运行：
 //   npx now-sdk cicd testsuite run --test-suite-name '请假申请'
@@ -35,5 +35,6 @@ export const leaveRequestSuite = TestSuite({
         approvedThenWithdrawnTest,
         approvedStartedCannotWithdrawTest,
         rejectedTest,
+        withdrawnBeforeFlowStartsTest,
     ],
 })
