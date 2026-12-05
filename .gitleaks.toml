@@ -1,0 +1,13 @@
+# 密钥扫描的配置。沿用 gitleaks 的默认规则，只放行一种误报。
+[extend]
+useDefault = true
+
+# ServiceNow SDK 生成的 keys.ts 里，ATF 测试步骤的记录标识写成 document_key: '<32 位 sys_id>'，
+# 会被 generic-api-key 规则判成密钥。sys_id 是构建时生成的记录标识，不是密钥。
+# 两个条件要同时满足：文件是 keys.ts，并且这一行是 document_key 的写法。
+[[allowlists]]
+description = "ServiceNow SDK 生成的 keys.ts 里的 document_key（sys_id）"
+condition = "AND"
+paths = ['''^servicenow/src/fluent/generated/keys\.ts$''']
+regexTarget = "line"
+regexes = ['''document_key: '[0-9a-f]{32}'$''']

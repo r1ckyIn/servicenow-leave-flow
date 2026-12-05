@@ -11,7 +11,23 @@
 
 ## 当前状态
 
-请假申请的 ServiceNow 配置在 `servicenow/` 目录，用 ServiceNow SDK 写成代码。提交、审批、撤回已经在 PDI 上走通；两条业务校验的浏览器端校验和服务器端校验都已加入。请假代理 Agent 的代码还没有加入。
+请假申请的 ServiceNow 配置在 `servicenow/` 目录，用 ServiceNow SDK 写成代码。提交、审批、撤回已经在 PDI 上走通；两条业务校验的浏览器端校验和服务器端校验都已加入，服务器端的规则有一套 ATF 测试。请假代理 Agent 的代码还没有加入。
+
+## 测试
+
+`servicenow/src/fluent/tests/` 里是 21 个 ATF（Automated Test Framework）测试，随应用一起部署，覆盖审批人的确定规则、HR 请假审批组、提交时的校验、修改和撤回的规则、查询范围、审批流程。每个测试自己建测试用户，结束后 ATF 把测试数据回滚。
+
+在 `servicenow/` 目录运行整套测试：
+
+```bash
+npx now-sdk cicd testsuite run --test-suite-name '请假申请'
+```
+
+运行前实例要满足两点：系统属性 `sn_atf.runner.enabled` 是 `true`；HR 请假审批组里只有随应用安装的那一名演示成员。
+
+GitHub Actions 只检查应用能构建、`keys.ts` 和代码一致（`now-sdk build --frozenKeys`），不连接实例。
+
+没有自动化的两种情况在页面上手工测：直属上级已停用时员工在 Service Portal 上提交（ServiceNow 只对页面上的登录用户隐藏已停用的用户），以及浏览器端校验。
 
 ## 文档
 
