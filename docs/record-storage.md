@@ -1,6 +1,6 @@
 ---
 type: 决策
-date: 2026-12-03
+date: 2026-12-04
 status: 现行
 summary: 请假申请存进继承 Task 表的请假申请表，表单用 Record Producer，不用 Catalog Item 加 Requested Item
 governs: []
@@ -25,9 +25,9 @@ governs: []
 产品角度：
 
 - 业务对象对得上。Catalog Item 加 Requested Item 是为订购设计的，带购物车、数量、价格和交付阶段；请假没有东西要交付。请假申请是一个有自己属性和状态的业务对象，一张表对应一个业务对象。
-- 一次提交只生成一条记录、一个编号。Catalog Item 的做法生成一条 Request 和一条 Requested Item，字段值另存在变量表里，员工拿到两个编号。
+- 一次提交只生成一条记录、一个编号。Catalog Item 的做法生成一条 Request 和一条 Requested Item，字段值只存在变量表里，员工拿到两个编号。
 - 状态只有一处。Catalog Item 的做法下，Request 和 Requested Item 各有状态、阶段和审批字段，增加一种状态要同时处理两条记录。
-- 校验不通过时不留痕迹，请假申请在生成之前就被拒绝。Catalog Item 的做法在服务器端拦不干净：社区反馈拦截 Requested Item 之后会留下一条空的 Request。
+- 校验不通过时不生成请假申请，员工和审批人看不到废记录。Catalog Item 的做法在服务器端拦不干净：社区反馈拦截 Requested Item 之后会留下一条空的 Request。
 - 请假数据可以直接使用。日期和请假类型是列，可以筛选、出报表、同步到外部系统。Catalog Item 的做法下，日期和请假类型不是 Requested Item 表的列。
 - 不影响其他业务。全部逻辑在请假申请自己的应用里。Catalog Item 的做法要把服务器端校验挂在全实例所有申请共用的 Requested Item 表上，校验写错会影响其他申请。
 
@@ -42,6 +42,7 @@ governs: []
 
 - 开箱即用的程度低。员工在 Service Portal 的申请列表入口、请假申请表的访问控制规则、审批页面上显示的请假信息，都要自己配置。Catalog Item 的做法这三样现成。
 - 真实的 ServiceNow 订阅对自建表的数量有限额。PDI 没有这个限制。
+- 经 Service Portal 提交时，Record Producer 会把请假类型、开始日期、结束日期、请假原因在变量表 `question_answer` 里另存一份。这份副本的可见范围由变量表自己的访问控制规则决定，不由请假申请表的访问控制规则决定。校验不通过时请假申请没有生成，这份副本仍然留下，对不上任何请假申请。2026-12-04 在 PDI 上查到一次校验不通过的提交留下的 4 行。
 - 服务器端校验拦下 Record Producer 的提交时，社区反馈 Service Portal 的提示停留时间短，还可能跳到找不到记录的页面。正常使用时浏览器端校验先拦住，服务器端校验只在浏览器端校验被绕过时触发。
 
 来源：
@@ -73,4 +74,5 @@ governs: []
 
 ## 变更记录
 
+- 2026-12-04：改正「校验不通过时不留痕迹」的说法。实测 Record Producer 会在变量表里留一份字段值的副本，校验不通过时也留下；记进接受的代价。
 - 2026-12-03：初版。

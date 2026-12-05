@@ -27,6 +27,7 @@ Record({
 })
 
 // 详情页：状态取请假申请自己的状态字段，并列出提交的信息和审批人。
+// 没有角色的用户读不到用户组，所以审批转给 HR 请假审批组时页面不显示 assignment_group，转给了谁看转审说明。
 export const leaveRequestTicketConfig = Record({
     $id: Now.ID['leave-request-ticket-config'],
     table: 'ticket_configuration',
@@ -43,7 +44,7 @@ Record({
     table: 'ticket_tab_configuration',
     data: {
         parent: leaveRequestTicketConfig,
-        tab_name: 'Activity',
+        tab_name: '活动记录',
         type: 'activity',
         order: 10,
     },
@@ -54,7 +55,7 @@ Record({
     table: 'ticket_tab_configuration',
     data: {
         parent: leaveRequestTicketConfig,
-        tab_name: 'Attachments',
+        tab_name: '附件',
         type: 'attachments',
         order: 20,
     },

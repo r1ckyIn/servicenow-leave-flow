@@ -1,5 +1,30 @@
 import { gs, GlideRecord } from '@servicenow/glide'
+import { LEAVE_TYPE_LABELS, isLeaveType } from './leave-request-defaults.ts'
 import { STATUS_LABELS, OCCUPYING_STATUSES } from './leave-status.ts'
+
+/**
+ * 必填项和请假类型的检查，返回报错文字；没有问题时返回空数组。
+ * 字段定义上的必填和下拉选项只约束表单。Table API 的插入不检查这两样，所以服务器端在这里再查一次。
+ */
+function findFieldErrors(current: GlideRecord): string[] {
+    const errors: string[] = []
+    if (!isLeaveType(String(current.getValue('leave_type') || ''))) {
+        const options = Object.keys(LEAVE_TYPE_LABELS)
+            .map((value) => value + '（' + LEAVE_TYPE_LABELS[value] + '）')
+            .join('、')
+        errors.push('请假类型必填，可选值：' + options + '。')
+    }
+    if (!current.getValue('start_date')) {
+        errors.push('开始日期必填，格式是 yyyy-MM-dd。')
+    }
+    if (!current.getValue('end_date')) {
+        errors.push('结束日期必填，格式是 yyyy-MM-dd。')
+    }
+    if (!String(current.getValue('reason') || '').trim()) {
+        errors.push('请假原因必填。')
+    }
+    return errors
+}
 
 /**
  * 两条业务校验，返回报错文字；没有问题时返回空数组。
@@ -11,7 +36,7 @@ import { STATUS_LABELS, OCCUPYING_STATUSES } from './leave-status.ts'
  */
 export function findLeaveRequestErrors(applicantId: string, startDate: string, endDate: string): string[] {
     if (!startDate || !endDate) {
-        // 必填由字段定义保证，这里不重复报错。
+        // 日期没填时不比较。服务器端的必填检查在 findFieldErrors 里。
         return []
     }
 
@@ -48,11 +73,14 @@ export function findLeaveRequestErrors(applicantId: string, startDate: string, e
 
 /** 请假申请插入之前执行。有报错就拒绝插入，并把原因告诉提交的人。 */
 export function validateLeaveRequestOnInsert(current: GlideRecord) {
-    const errors = findLeaveRequestErrors(
-        String(current.getValue('opened_by') || ''),
-        String(current.getValue('start_date') || ''),
-        String(current.getValue('end_date') || '')
-    )
+    let errors = findFieldErrors(current)
+    if (errors.length === 0) {
+        errors = findLeaveRequestErrors(
+            String(current.getValue('opened_by') || ''),
+            String(current.getValue('start_date') || ''),
+            String(current.getValue('end_date') || '')
+        )
+    }
     if (errors.length > 0) {
         for (const error of errors) {
             gs.addErrorMessage(error)

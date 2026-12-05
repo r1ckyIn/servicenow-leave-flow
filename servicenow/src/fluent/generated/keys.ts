@@ -49,6 +49,11 @@ declare global {
                         table: 'sys_hub_action_instance_v2'
                         id: 'f6c7386732d4402ca2393dc20aacec84'
                     }
+                    'leave-request-block-self-approval': {
+                        table: 'sys_script'
+                        id: 'c22dea3a0a8e4e42912e228f844e6c9a'
+                        deleted: true
+                    }
                     'leave-request-cancel-approvals': {
                         table: 'sys_script'
                         id: '775adab8b4f640bf904ca923f090a777'
@@ -76,6 +81,10 @@ declare global {
                     'leave-request-read': {
                         table: 'sys_security_acl'
                         id: 'b1c7c7fd38474d8596accff909d1ec8a'
+                    }
+                    'leave-request-restrict-query': {
+                        table: 'sys_script'
+                        id: '21a93d6b20f14d3ea19b625d7b24e8b0'
                     }
                     'leave-request-set-defaults': {
                         table: 'sys_script'
@@ -113,6 +122,10 @@ declare global {
                         table: 'sys_module'
                         id: '06dc7f1ef7f14016a56eb1501bc60c71'
                     }
+                    'src_server_leave-request-access_ts': {
+                        table: 'sys_module'
+                        id: 'bb967e5696534999963a89d364094897'
+                    }
                     'src_server_leave-request-defaults_ts': {
                         table: 'sys_module'
                         id: '729ade80a1fa4f9aa314eabb38181927'
@@ -131,6 +144,15 @@ declare global {
                     }
                 }
                 composite: [
+                    {
+                        table: 'sys_documentation'
+                        id: '0a7687e25cf84466821445b8da8a4da1'
+                        key: {
+                            name: 'x_2336017_leave_request'
+                            element: 'assignment_group'
+                            language: 'en'
+                        }
+                    },
                     {
                         table: 'sys_choice'
                         id: '1213f823e79a43479f30c68f1ce93875'
@@ -317,6 +339,14 @@ declare global {
                     },
                     {
                         table: 'sys_dictionary'
+                        id: '68e0259dc42349d49c7a0cbd60c3aa70'
+                        key: {
+                            name: 'x_2336017_leave_request'
+                            element: 'hr_approvers'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
                         id: '6cd0bc1a3b4f434a841473745926670a'
                         key: {
                             name: 'x_2336017_leave_request'
@@ -359,6 +389,15 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_documentation'
+                        id: '8e96eff2efbe4604819ca886175ea2ed'
+                        key: {
+                            name: 'x_2336017_leave_request'
+                            element: 'assigned_to'
+                            language: 'en'
+                        }
+                    },
+                    {
                         table: 'item_option_new'
                         id: '93b7ffeb0e514ab98e1464e2bc92df4b'
                         key: {
@@ -385,6 +424,15 @@ declare global {
                             value: '1'
                             language: 'en'
                             dependent_value: 'NULL'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '9f3b30e46c57430781f74e583350c88a'
+                        key: {
+                            name: 'x_2336017_leave_request'
+                            element: 'hr_approvers'
+                            language: 'en'
                         }
                     },
                     {

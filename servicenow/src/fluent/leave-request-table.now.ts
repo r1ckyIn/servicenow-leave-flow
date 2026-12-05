@@ -1,4 +1,13 @@
-import { Table, ChoiceColumn, ChoiceSet, DateColumn, MultiLineTextColumn, StringColumn } from '@servicenow/sdk/core'
+import {
+    Table,
+    ChoiceColumn,
+    ChoiceSet,
+    DateColumn,
+    ListColumn,
+    MultiLineTextColumn,
+    Record,
+    StringColumn,
+} from '@servicenow/sdk/core'
 
 // 请假申请表。继承 Task 表，自动获得记录编号、提交人、活动记录和附件。
 // 变量名必须和 name 相同。
@@ -48,6 +57,34 @@ export const x_2336017_leave_request = Table({
         // 审批没有落到直属上级时的说明，提交时由审批人的确定规则写入。
         // 审批人本身记在 Task 表自带的 assigned_to（某一个人）或 assignment_group（HR 请假审批组）上。
         routing_note: StringColumn({ label: '转审说明', maxLength: 255 }),
+        // 审批转给 HR 请假审批组时，收到审批的组员，不包含申请人本人。提交时由审批人的确定规则写入。
+        hr_approvers: ListColumn({ label: 'HR 审批人', referenceTable: 'sys_user' }),
+    },
+})
+
+// Task 表自带的两个字段在请假申请表上显示的名称。不设的话页面上是英文的 Assigned to 和 Assignment group。
+// 字段标签存在 sys_documentation 表里，继承来的字段没有专门的 Fluent API 可以改标签，所以用 Record()。
+Record({
+    $id: Now.ID['leave-request-label-assigned-to'],
+    table: 'sys_documentation',
+    data: {
+        name: 'x_2336017_leave_request',
+        element: 'assigned_to',
+        label: '审批人',
+        plural: '审批人',
+        language: 'en',
+    },
+})
+
+Record({
+    $id: Now.ID['leave-request-label-assignment-group'],
+    table: 'sys_documentation',
+    data: {
+        name: 'x_2336017_leave_request',
+        element: 'assignment_group',
+        label: '审批组',
+        plural: '审批组',
+        language: 'en',
     },
 })
 

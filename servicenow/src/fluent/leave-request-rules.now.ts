@@ -2,6 +2,7 @@ import { BusinessRule } from '@servicenow/sdk/core'
 import { setLeaveRequestDefaults } from '../server/leave-request-defaults'
 import { validateLeaveRequestOnInsert } from '../server/leave-request-validation'
 import { guardLeaveRequestUpdate, cancelApprovalsOnWithdraw } from '../server/leave-request-update-guard'
+import { restrictLeaveRequestQuery } from '../server/leave-request-access'
 
 // 请假申请表上的服务器端规则。Service Portal 提交和接口提交都经过这里。
 
@@ -39,6 +40,7 @@ BusinessRule({
 })
 
 // 更新之后：待审批的请假申请被撤回时，取消还在等待的审批。
+// ServiceNow 自带的规则「Moot Approvals Upon Cancellation」在记录变成 inactive 时也会处理这些审批，这一条是兜底。
 BusinessRule({
     $id: Now.ID['leave-request-cancel-approvals'],
     name: '请假申请：撤回时取消审批',
@@ -47,4 +49,15 @@ BusinessRule({
     action: ['update'],
     order: 100,
     script: cancelApprovalsOnWithdraw,
+})
+
+// 查询之前：没有权限的人查不到别人的请假申请，页面上也不会出现「有几行被隐藏」的提示。
+BusinessRule({
+    $id: Now.ID['leave-request-restrict-query'],
+    name: '请假申请：查询范围',
+    table: 'x_2336017_leave_request',
+    when: 'before',
+    action: ['query'],
+    order: 100,
+    script: restrictLeaveRequestQuery,
 })

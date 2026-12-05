@@ -1,8 +1,33 @@
 import { gs, GlideRecord, GlideDateTime } from '@servicenow/glide'
 import { STATUS_LABELS, syncTaskState } from './leave-status.ts'
 
-/** 提交后不能修改的字段。 */
-const LOCKED_FIELDS = ['leave_type', 'start_date', 'end_date', 'reason', 'opened_by']
+/**
+ * 提交后不能修改的字段：申请内容，提交时由服务器端规则写入的申请人、摘要和审批人，
+ * 以及记录所在的表（改 sys_class_name 会把记录移出请假申请表）。
+ */
+const LOCKED_FIELDS = [
+    'leave_type',
+    'start_date',
+    'end_date',
+    'reason',
+    'opened_by',
+    'short_description',
+    'assigned_to',
+    'assignment_group',
+    'hr_approvers',
+    'routing_note',
+    'sys_class_name',
+]
+
+/**
+ * 跟着请假申请的状态一起变的字段，只由服务器端规则改，调用方不能直接改。
+ * 这条规则执行时（before，order 100），本次更新里跟着状态变的那一步还没有发生，所以这里看到的变化都来自调用方。
+ */
+const DERIVED_FIELDS = ['state', 'active']
+
+function hasChanged(current: GlideRecord, previous: GlideRecord, field: string): boolean {
+    return String(current.getValue(field) || '') !== String(previous.getValue(field) || '')
+}
 
 /** 审批流程以 system 用户的身份运行。 */
 function isApprovalFlow(): boolean {
@@ -16,15 +41,21 @@ function addComment(current: GlideRecord, text: string) {
 
 /**
  * 检查一次更新是否合规。合规返回空字符串，不合规返回原因。
- * - 内容提交后不能修改。
+ * - 内容提交后不能修改。提交时确定的摘要和审批人也不能改。
+ * - 跟着状态走的 state 和 active 不能直接改。
  * - 待审批改成已批准或已拒绝，只有审批流程可以做。
  * - 撤回只有申请人本人可以做：待审批的随时可以撤回，已批准的只能在开始日期之前撤回。
  * - 其他的状态变化一律拒绝。
  */
 function findUpdateError(current: GlideRecord, previous: GlideRecord, from: string, to: string): string {
     for (const field of LOCKED_FIELDS) {
-        if (String(current.getValue(field) || '') !== String(previous.getValue(field) || '')) {
+        if (hasChanged(current, previous, field)) {
             return '请假申请提交后内容不能修改。要改日期或请假类型，请撤回后重新提交。'
+        }
+    }
+    for (const field of DERIVED_FIELDS) {
+        if (hasChanged(current, previous, field)) {
+            return '请假申请的状态只能由审批流程和撤回改变，不能直接修改 state 或 active 字段。'
         }
     }
     if (from === to) {
@@ -79,6 +110,9 @@ export function guardLeaveRequestUpdate(current: GlideRecord, previous: GlideRec
 /**
  * 请假申请更新之后执行。待审批的请假申请被撤回时，把还在等待的审批记录取消，
  * 审批人的待办里不再出现这条请假申请，审批流程随之结束。
+ * 撤回会让记录变成 inactive，ServiceNow 自带的规则「Moot Approvals Upon Cancellation」这时也会把
+ * 等待中的审批改成 No Longer Required。两条规则的 order 相同，执行顺序不固定：自带规则先执行时，
+ * 这里查不到等待中的审批，什么也不做。
  */
 export function cancelApprovalsOnWithdraw(current: GlideRecord, previous: GlideRecord) {
     const from = String(previous.getValue('leave_status') || '')

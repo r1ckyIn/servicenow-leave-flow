@@ -2,7 +2,8 @@ import { Flow, wfa, action, trigger } from '@servicenow/sdk/automation'
 import { x_2336017_leave_request } from '../leave-request-table.now'
 
 // 请假申请的审批流程。
-// 审批人已经在提交时确定，记在 assigned_to（某一个人）或 assignment_group（HR 请假审批组）上，
+// 审批人已经在提交时确定：落在某一个人身上时记在 assigned_to，
+// 转给 HR 请假审批组时记在 hr_approvers（组里除申请人以外的成员）。
 // 这里只负责发审批、等结果、把结果写回状态。
 export const leaveApprovalFlow = Flow(
     {
@@ -43,7 +44,8 @@ export const leaveApprovalFlow = Flow(
             }
         )
 
-        // assigned_to 和 assignment_group 只有一个有值。任意一名审批人批准或拒绝即可。
+        // assigned_to 和 hr_approvers 只有一个有值。任意一名审批人批准或拒绝即可。
+        // 不直接发给 assignment_group：发给整个组的话，申请人本人是组员时也会收到自己这条请假申请的审批。
         const approval = wfa.action(
             action.core.askForApproval,
             { $id: Now.ID['leave-flow-ask-approval'] },
@@ -63,8 +65,10 @@ export const leaveApprovalFlow = Flow(
                                 [
                                     {
                                         ruleType: 'Any',
-                                        users: [wfa.dataPill(params.trigger.current.assigned_to, 'reference')],
-                                        groups: [wfa.dataPill(params.trigger.current.assignment_group, 'reference')],
+                                        users: [
+                                            wfa.dataPill(params.trigger.current.assigned_to, 'reference'),
+                                            wfa.dataPill(params.trigger.current.hr_approvers, 'glide_list'),
+                                        ],
                                         manual: false,
                                     },
                                 ],
