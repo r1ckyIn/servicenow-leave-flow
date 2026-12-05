@@ -13,7 +13,8 @@ import {
 // 变量名必须和 name 相同。
 export const x_2336017_leave_request = Table({
     name: 'x_2336017_leave_request',
-    label: '请假申请',
+    // 列表页的标题用复数名称。不设的话 ServiceNow 自动在名称后面加 s。
+    label: [{ label: '请假申请', plural: '请假申请', language: 'en' }],
     extends: 'task',
     audit: true,
     // Table API 等 REST 接口要读写请假申请表，必须显式打开。
