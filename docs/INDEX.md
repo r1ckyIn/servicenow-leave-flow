@@ -13,3 +13,7 @@
 - [build-method](build-method.md)：ServiceNow 配置全部用 ServiceNow SDK 写成代码，放在 servicenow/ 目录，用命令行部署到 PDI，浏览器只做验收
 - [leave-portal](leave-portal.md)：请假申请的页面放在请假 Portal（/leave）上，自己写 widget 改功能，外观沿用自带 Service Portal 的主题和页头
 - [record-storage](record-storage.md)：请假申请存进继承 Task 表的请假申请表，表单用 Record Producer，不用 Catalog Item 加 Requested Item
+
+## 调研
+
+- [agent-api-spike-2026-12-06](agent-api-spike-2026-12-06.md)：员工身份下自带接口能带附件提交、给出拒绝原因、查询，不能撤回；PDI 上没有 AI Agent Studio 和大模型
