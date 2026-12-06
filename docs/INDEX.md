@@ -16,4 +16,4 @@
 
 ## 调研
 
-- [agent-api-spike-2026-12-06](agent-api-spike-2026-12-06.md)：员工身份下自带接口能带附件提交、给出拒绝原因、查询，不能撤回；PDI 上没有 AI Agent Studio 和大模型
+- [agent-api-spike-2026-12-06](agent-api-spike-2026-12-06.md)：员工的登录会话下，现有接口够提交、给出拒绝原因、查询、撤回；换成 OAuth 令牌后拿不到拒绝原因，也撤回不了
