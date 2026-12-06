@@ -1,6 +1,6 @@
 ---
 type: 决策
-date: 2026-12-06
+date: 2026-12-07
 status: 现行
 summary: 请假申请的页面放在请假 Portal（/leave）上，自己写 widget 改功能，外观沿用自带 Service Portal 的主题和页头
 governs: [servicenow/src/fluent/portal/**, servicenow/src/server/leave-portal.ts]
@@ -16,7 +16,9 @@ governs: [servicenow/src/fluent/portal/**, servicenow/src/server/leave-portal.ts
 
 新建一个请假专用的 Service Portal，叫请假 Portal，地址是实例网址加 `/leave`，员工和审批人共用。四个页面各由一个自己写的 widget 实现：提交请假申请、我的请假申请、请假申请详情（审批人在同一个页面上审批）、待我审批。
 
-外观不另做一套：主题和页头直接引用自带的 Service Portal 用的那一套，widget 里用 Bootstrap 3 的类，只给自带主题里没有的东西写样式。
+第五个页面「请假助手」是请假代理 Agent 的聊天页面。这个页面的 widget 也是自己写的，里面嵌第三方的聊天组件 deep-chat，做法见[请假代理 Agent 的设计](agent-design.md)。
+
+外观不另做一套：主题和页头直接引用自带的 Service Portal 用的那一套，widget 里用 Bootstrap 3 的类，只给自带主题里没有的东西写样式。聊天组件内部的样式和页面隔离，Bootstrap 的类进不去，用组件自己的样式选项调到接近请假 Portal 的样子。
 
 自带的 `/sp` 上原有的 Record Producer 页面、Requests 列表和详情页的配置都保留，两套入口并存。
 
@@ -33,7 +35,7 @@ governs: [servicenow/src/fluent/portal/**, servicenow/src/server/leave-portal.ts
 
 | 页面 | 做法 | 理由 |
 | --- | --- | --- |
-| 全部 | 四个页面和页头菜单的文字全部中文，人名保持原样。自带页头加的「Tours」在请假 Portal 上隐藏 | 自带页面上中英文混杂 |
+| 全部 | 所有页面和页头菜单的文字全部中文，人名保持原样。自带页头加的「Tours」在请假 Portal 上隐藏 | 自带页面上中英文混杂 |
 | 全部 | 不写说明性的小字。只保留一句：拒绝理由输入框下面的「申请人能看到」 | 说明文字只在不看就会做错的地方写。审批人不知道理由会给申请人看的话，写法会不一样 |
 | 全部 | 同一条信息在一个页面上只出现一次 | 详情页标题已含请假类型和日期，字段区不再重复 |
 | 导航 | 「待我审批」只对审批人显示：名下有过请假申请的审批记录，或是 HR 请假审批组的成员；带待办数量 | 普通员工看不到用不上的入口 |
@@ -93,5 +95,6 @@ governs: [servicenow/src/fluent/portal/**, servicenow/src/server/leave-portal.ts
 
 ## 变更记录
 
+- 2026-12-07：加入第五个页面「请假助手」，widget 里嵌第三方的聊天组件 deep-chat，见[请假代理 Agent 的设计](agent-design.md)。
 - 2026-12-06：在请假 Portal 上隐藏自带页头的「Tours」；写明沿用自带页头后仍然是英文的地方。
 - 2026-12-06：初版。
