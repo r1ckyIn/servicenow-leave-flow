@@ -1,0 +1,54 @@
+<div class="leave-page">
+  <div ng-if="c.serverErrors.length" class="alert alert-danger" role="alert">
+    请假申请没有提交。
+    <ul><li ng-repeat="message in c.serverErrors track by $index">{{message}}</li></ul>
+  </div>
+
+  <form class="panel panel-default" name="leaveForm" novalidate ng-submit="c.submit()">
+    <div class="panel-heading"><h1 class="leave-title">提交请假申请</h1></div>
+    <div class="panel-body">
+      <div class="form-group" ng-class="{'has-error': c.invalid('type')}">
+        <label for="leave-type"><span class="fa fa-asterisk leave-required" aria-hidden="true"></span>请假类型</label>
+        <select id="leave-type" class="form-control" ng-model="c.form.type" ng-disabled="c.submitting" aria-required="true"
+                ng-options="t.value as t.label for t in c.data.types">
+          <option value="">-- 请选择 --</option>
+        </select>
+        <span class="leave-field-error" ng-if="c.missing('type')">请选择请假类型。</span>
+      </div>
+      <div class="form-group" ng-class="{'has-error': c.invalid('start')}">
+        <label for="leave-start"><span class="fa fa-asterisk leave-required" aria-hidden="true"></span>开始日期</label>
+        <input id="leave-start" type="date" class="form-control" ng-model="c.form.start" ng-change="c.checkDates()" ng-disabled="c.submitting" aria-required="true">
+        <span class="leave-field-error" ng-if="c.missing('start')">请填写开始日期。</span>
+      </div>
+      <div class="form-group" ng-class="{'has-error': c.invalid('end')}">
+        <label for="leave-end"><span class="fa fa-asterisk leave-required" aria-hidden="true"></span>结束日期</label>
+        <input id="leave-end" type="date" class="form-control" ng-model="c.form.end" ng-change="c.checkDates()" ng-disabled="c.submitting" aria-required="true">
+        <span class="leave-field-error" ng-if="c.missing('end')">请填写结束日期。</span>
+        <span class="leave-field-error" role="alert" ng-repeat="message in c.dateErrors track by $index">{{message}}</span>
+      </div>
+      <div class="form-group" ng-class="{'has-error': c.invalid('reason')}">
+        <label for="leave-reason"><span class="fa fa-asterisk leave-required" aria-hidden="true"></span>请假原因</label>
+        <textarea id="leave-reason" class="form-control" rows="2" ng-model="c.form.reason" ng-disabled="c.submitting" aria-required="true"></textarea>
+        <span class="leave-field-error" ng-if="c.missing('reason')">请填写请假原因。</span>
+      </div>
+    </div>
+
+    <div class="leave-section">
+      <span>添加附件</span>
+      <label class="leave-drop" for="leave-files">
+        <span class="fa fa-cloud-upload" aria-hidden="true"></span>
+        <span><u>选择文件</u>，或拖到这里</span>
+      </label>
+      <input id="leave-files" class="leave-file-input" type="file" multiple ng-disabled="c.submitting">
+      <div class="leave-file" ng-repeat="f in c.files track by $index">
+        <span>{{f.file.name}}</span>
+        <button type="button" class="btn btn-link" ng-disabled="c.submitting" ng-click="c.removeFile($index)">移除</button>
+      </div>
+    </div>
+
+    <div class="leave-section">
+      <button type="submit" class="btn btn-primary" ng-disabled="c.submitting">{{c.submitting ? '正在提交…' : '提交'}}</button>
+      <a class="btn btn-default" href="?id=x_2336017_leave_requests" ng-if="!c.submitting">取消</a>
+    </div>
+  </form>
+</div>

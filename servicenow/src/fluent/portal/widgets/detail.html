@@ -1,0 +1,78 @@
+<div class="leave-page">
+  <ol class="leave-crumbs">
+    <li><a ng-href="?id={{::c.back.page}}">{{::c.back.label}}</a></li>
+    <li ng-if="c.data.detail"><strong>{{c.data.detail.row.number}}</strong></li>
+  </ol>
+
+  <div ng-if="c.notice" class="alert" ng-class="c.notice.error ? 'alert-danger' : 'alert-success'" role="{{c.notice.error ? 'alert' : 'status'}}">
+    <button type="button" class="close" aria-label="关闭" ng-click="c.notice = null"><span aria-hidden="true">&times;</span></button>
+    {{c.notice.text}}
+  </div>
+
+  <div ng-if="!c.data.detail" class="panel panel-default">
+    <div class="text-center text-muted leave-empty">没有找到这条请假申请，或者你没有权限查看。</div>
+  </div>
+
+  <div ng-if="c.data.detail">
+    <div class="panel panel-default">
+      <div class="panel-body">
+        <div class="leave-head">
+          <div>
+            <h1 class="leave-title">
+              {{c.data.detail.row.title}}
+              <span class="leave-tag leave-tag-lg" ng-class="'leave-tag-' + c.data.detail.row.status">{{c.data.detail.row.status_label}}</span>
+            </h1>
+            <div class="leave-meta"><span>{{c.data.detail.row.number}}</span><span>提交于 {{c.data.detail.row.created}}</span></div>
+          </div>
+          <button type="button" class="btn btn-default" ng-if="c.data.detail.can_withdraw" ng-disabled="c.busy" ng-click="c.withdraw()">撤回</button>
+        </div>
+
+        <dl class="leave-fields">
+          <dt>请假原因</dt>
+          <dd class="leave-reason" ng-bind="c.data.detail.reason"></dd>
+          <div class="row">
+            <div class="col-sm-4"><dt>申请人</dt><dd>{{c.data.detail.row.applicant}}</dd></div>
+            <div class="col-sm-4"><dt>审批人</dt><dd>{{c.data.detail.row.approver}}</dd></div>
+          </div>
+          <dt>附件</dt>
+          <dd>
+            <span ng-if="!c.data.detail.attachments.length">没有附件</span>
+            <div ng-repeat="f in c.data.detail.attachments track by f.sys_id">
+              <a ng-href="/sys_attachment.do?sys_id={{::f.sys_id}}" target="_blank" rel="noopener">{{::f.name}}</a>
+            </div>
+          </dd>
+        </dl>
+
+        <div class="leave-decide" ng-if="c.data.detail.can_approve">
+          <div ng-if="!c.rejecting">
+            <button type="button" class="btn btn-primary" ng-disabled="c.busy" ng-click="c.decide('approved')">批准</button>
+            <button type="button" class="btn btn-default" ng-disabled="c.busy" ng-click="c.openReject()">拒绝</button>
+          </div>
+          <div ng-if="c.rejecting">
+            <div class="form-group">
+              <label for="leave-reject-reason">拒绝理由（选填）</label>
+              <textarea id="leave-reject-reason" class="form-control" rows="3" ng-model="c.rejectReason" ng-disabled="c.busy"></textarea>
+              <span class="help-block">填写的理由会显示在这条请假申请的活动记录里，申请人能看到。</span>
+            </div>
+            <button type="button" class="btn btn-danger" ng-disabled="c.busy" ng-click="c.decide('rejected')">确认拒绝</button>
+            <button type="button" class="btn btn-default" ng-disabled="c.busy" ng-click="c.rejecting = false">取消</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel panel-default">
+      <div class="panel-body">
+        <h2 class="panel-title">活动记录</h2>
+        <div class="leave-activity" ng-repeat="a in c.data.detail.activity track by $index">
+          <span class="leave-avatar" aria-hidden="true">{{c.initials(a.who)}}</span>
+          <div class="leave-activity-body">
+            <span class="leave-activity-time">{{a.time}}</span>
+            <div class="leave-activity-who">{{a.who}}</div>
+            <div class="leave-activity-text" ng-bind="a.text"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

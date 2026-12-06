@@ -1,0 +1,10 @@
+await sn_atf.navigate('/leave')
+await screen.findByText('你还没有提交过请假申请。', { exact: true, timeout: 20000 })
+
+await sn_atf.navigate('/leave?id=x_2336017_leave_form')
+const submit = await screen.findByRole('button', { name: '提交', exact: true, timeout: 20000 })
+await user.click(submit)
+await screen.findByText('请选择请假类型。', { exact: true })
+await screen.findByText('请填写开始日期。', { exact: true })
+await screen.findByText('请填写结束日期。', { exact: true })
+await screen.findByText('请填写请假原因。', { exact: true })

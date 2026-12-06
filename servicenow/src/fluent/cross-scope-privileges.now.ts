@@ -88,3 +88,43 @@ CrossScopePrivilege({
     targetScope: 'global',
     targetType: 'scriptable',
 })
+
+// 请假 Portal 的详情页读请假申请的活动记录。
+CrossScopePrivilege({
+    $id: Now.ID['xscope-sys-journal-field-read'],
+    status: 'allowed',
+    operation: 'read',
+    targetName: 'sys_journal_field',
+    targetScope: 'global',
+    targetType: 'sys_db_object',
+})
+
+// 请假 Portal 的详情页列出请假申请的附件。
+CrossScopePrivilege({
+    $id: Now.ID['xscope-sys-attachment-read'],
+    status: 'allowed',
+    operation: 'read',
+    targetName: 'sys_attachment',
+    targetScope: 'global',
+    targetType: 'sys_db_object',
+})
+
+// 请假 Portal 的表单找到提交用的 Record Producer。
+CrossScopePrivilege({
+    $id: Now.ID['xscope-sc-cat-item-producer-read'],
+    status: 'allowed',
+    operation: 'read',
+    targetName: 'sc_cat_item_producer',
+    targetScope: 'global',
+    targetType: 'sys_db_object',
+})
+
+// 请假 Portal 按访问控制规则读请假申请（GlideRecordSecure）时取字段值。
+CrossScopePrivilege({
+    $id: Now.ID['xscope-gliderecordsecure-getvalue'],
+    status: 'allowed',
+    operation: 'execute',
+    targetName: 'GlideRecordSecure.getValue',
+    targetScope: 'global',
+    targetType: 'scriptable',
+})

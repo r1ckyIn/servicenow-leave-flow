@@ -12,6 +12,12 @@ Personal Developer Instance。ServiceNow 发给个人的一整套 ServiceNow 环
 **Service Portal**:
 ServiceNow 给普通员工用的自助网页，地址是 ServiceNow 实例网址加 `/sp`。员工在 Service Portal 填写并提交请假申请。
 
+**请假 Portal**:
+请假专用的 Service Portal，地址是 ServiceNow 实例网址加 `/leave`。员工在请假 Portal 提交、查看、撤回请假申请，审批人在请假 Portal 批准或拒绝。
+
+**widget**:
+Service Portal 页面上的一块内容，由模板、浏览器端脚本和服务器端脚本组成。请假 Portal 的每个页面是一个 widget。
+
 **Task 表**:
 ServiceNow 自带的基础表。继承 Task 表的表自动带有记录编号、状态、审批状态、提交人和附件。
 
