@@ -1,4 +1,4 @@
-# 密钥扫描的配置。沿用 gitleaks 的默认规则，只放行一种误报。
+# 密钥扫描的配置。沿用 gitleaks 的默认规则，只放行下面两种误报。
 [extend]
 useDefault = true
 
@@ -11,3 +11,13 @@ condition = "AND"
 paths = ['''^servicenow/src/fluent/generated/keys\.ts$''']
 regexTarget = "line"
 regexes = ['''document_key: '[0-9a-f]{32}'$''']
+
+# 聊天组件 deep-chat 的发布文件里有一段 Gemini 的网址常量，写法是 apikey",this.urlPrefix="https://...，
+# 会被 generic-api-key 规则判成密钥。那是网址，不是密钥。
+# 两个条件要同时满足：文件是 vendor 目录里的 deep-chat.iife.js，并且命中的是这个写法（规则命中的文字到等号为止，不含后面的网址）。
+[[allowlists]]
+description = "deep-chat 发布文件里的 Gemini 网址常量"
+condition = "AND"
+paths = ['''^servicenow/src/fluent/portal/vendor/deep-chat\.iife\.js$''']
+regexTarget = "match"
+regexes = ['''apikey",this\.urlPrefix=''']

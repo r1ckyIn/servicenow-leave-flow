@@ -121,7 +121,7 @@ governs: []
 - 框架、模型与成本、评测三部分由调研子代理在 2026-12-07 读取原文后转述，引文由子代理对照页面文字核对，我没有逐条再核。先查的来源是：OpenRouter 博客、hamel.dev、Anthropic engineering、LangChain 博客、openai-cookbook、claude-cookbooks、Claude 的 release notes 和定价页、OpenAI 的定价页和博客、Cursor 的研究博客、claude.com 的文章。
 - 聊天前端部分由调研子代理在 2026-12-07 用 GitHub 搜索和各项目的文档得出；星数是同一天用 GitHub 的接口查的。deep-chat 的文件是 ES module、内部用 Shadow DOM，是子代理读发布文件和源码得出的。
 - Managed Agents 的接口部分由调研子代理在 2026-12-07 读 Claude 文档得出，没有实际调用过接口。随技能包带的文档和线上文档有 7 处不一致（限流、每个会话能挂的文件数、metadata 的个数、`terminated` 状态的含义等），动手时以实际调用的结果为准。
-- 没有核实的：各候选组件在 Service Portal 里实际能不能加载；OpenRouter 文章里没有公开数据的数字；Managed Agents 加上轮询之后每一轮的等待时间。
+- 没有核实的：deep-chat 以外的候选组件在 Service Portal 里实际能不能加载；OpenRouter 文章里没有公开数据的数字。deep-chat 的加载和 Managed Agents 每一轮的等待时间已经实测，见请假代理 Agent 的设计的依据。
 
 ## 适用范围
 
