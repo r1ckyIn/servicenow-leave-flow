@@ -9,10 +9,10 @@
     "./agents/leave-agent.md": {
       "kind": "agent",
       "id": "agent_01N1Hbwvnt5VoZBHw2VYjF38",
-      "version": "1",
-      "hash": "b0b9a2c6ed5f2feec0a13bbbda722234",
-      "remote_hash": "2967bc40940c1b9fe240c804886f6675",
-      "stamp": "1"
+      "version": "2",
+      "hash": "053923f56c2463bd41d4207f8b4947ec",
+      "remote_hash": "3544cd2cc4e413020f5975d7a47fd2dd",
+      "stamp": "2"
     },
     "./environments/leave-agent-env.yaml": {
       "kind": "environment",
