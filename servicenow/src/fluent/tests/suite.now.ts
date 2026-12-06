@@ -4,6 +4,7 @@ import { hrApplicantExcludedTest, hrNoOtherMemberTest } from './hr-approval-grou
 import { missingReasonTest, missingDateTest, invalidLeaveTypeTest, endBeforeStartTest, overlapTest, overlapWithdrawnTest } from './validation.now'
 import { withdrawPendingTest, contentLockedTest, noDirectApproveTest, othersCannotWithdrawTest, noWriteAccessTest } from './update-guard.now'
 import { queryScopeTest } from './query-scope.now'
+import { portalWithdrawTest, portalRejectTest, portalNoBypassTest } from './portal.now'
 import { approvedThenWithdrawnTest, approvedStartedCannotWithdrawTest, rejectedTest, withdrawnBeforeFlowStartsTest } from './approval-flow.now'
 
 // 请假申请的全部 ATF 测试。在 servicenow/ 目录用下面的命令运行：
@@ -12,7 +13,7 @@ import { approvedThenWithdrawnTest, approvedStartedCannotWithdrawTest, rejectedT
 export const leaveRequestSuite = TestSuite({
     $id: Now.ID['leave-request-test-suite'],
     name: '请假申请',
-    description: '请假申请的服务器端规则：审批人的确定、HR 请假审批组、提交时的校验、修改和撤回、查询范围、审批流程',
+    description: '请假申请的服务器端规则：审批人的确定、HR 请假审批组、提交时的校验、修改和撤回、查询范围、审批流程、请假 Portal 的服务器一侧',
     tests: [
         routeToManagerTest,
         routeToUpperManagerTest,
@@ -36,5 +37,8 @@ export const leaveRequestSuite = TestSuite({
         approvedStartedCannotWithdrawTest,
         rejectedTest,
         withdrawnBeforeFlowStartsTest,
+        portalWithdrawTest,
+        portalRejectTest,
+        portalNoBypassTest,
     ],
 })

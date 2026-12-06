@@ -40,6 +40,31 @@ function addComment(current: GlideRecord, text: string) {
 }
 
 /**
+ * 检查当前登录的用户能不能撤回这条请假申请。能撤回返回空字符串，不能撤回返回原因。
+ * 只有申请人本人可以撤回：待审批的随时可以撤回，已批准的只能在开始日期之前撤回。
+ * 请假 Portal 在撤回之前也调用这里，用来把原因显示给申请人；真正的拦截仍然是下面的更新规则。
+ *
+ * @param current 请假申请
+ * @param from 撤回之前的状态
+ */
+export function findWithdrawError(current: GlideRecord, from: string): string {
+    if (gs.getUserID() !== String(current.getValue('opened_by'))) {
+        return '只有申请人本人可以撤回请假申请。'
+    }
+    if (from === 'pending') {
+        return ''
+    }
+    if (from === 'approved') {
+        const today = new GlideDateTime().getLocalDate().getByFormat('yyyy-MM-dd')
+        const startDate = String(current.getValue('start_date'))
+        return startDate > today
+            ? ''
+            : '已批准的请假申请只能在开始日期之前撤回。这条请假申请的开始日期是 ' + startDate + '。'
+    }
+    return '这条请假申请的状态是' + (STATUS_LABELS[from] || from) + '，不能撤回。'
+}
+
+/**
  * 检查一次更新是否合规。合规返回空字符串，不合规返回原因。
  * - 内容提交后不能修改。提交时确定的摘要和审批人也不能改。
  * - 跟着状态走的 state 和 active 不能直接改。
@@ -65,20 +90,7 @@ function findUpdateError(current: GlideRecord, previous: GlideRecord, from: stri
         return from === 'pending' && isApprovalFlow() ? '' : '只有审批流程可以把待审批的请假申请改成已批准或已拒绝。'
     }
     if (to === 'withdrawn') {
-        if (gs.getUserID() !== String(current.getValue('opened_by'))) {
-            return '只有申请人本人可以撤回请假申请。'
-        }
-        if (from === 'pending') {
-            return ''
-        }
-        if (from === 'approved') {
-            const today = new GlideDateTime().getLocalDate().getByFormat('yyyy-MM-dd')
-            const startDate = String(current.getValue('start_date'))
-            return startDate > today
-                ? ''
-                : '已批准的请假申请只能在开始日期之前撤回。这条请假申请的开始日期是 ' + startDate + '。'
-        }
-        return '这条请假申请的状态是' + (STATUS_LABELS[from] || from) + '，不能撤回。'
+        return findWithdrawError(current, from)
     }
     return '请假申请的状态不能改成' + (STATUS_LABELS[to] || to) + '。'
 }

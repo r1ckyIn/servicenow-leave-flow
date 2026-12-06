@@ -1,0 +1,22 @@
+<div class="panel panel-default leave-page">
+  <div class="panel-heading"><h1 class="panel-title">我的请假申请</h1></div>
+  <div ng-if="!c.data.rows.length" class="text-center text-muted leave-empty">你还没有提交过请假申请。</div>
+  <div ng-if="c.data.rows.length" class="table-responsive">
+    <table class="table leave-table">
+      <thead>
+        <tr><th scope="col">请假申请</th><th scope="col">状态</th><th scope="col">审批人</th><th scope="col">提交时间</th></tr>
+      </thead>
+      <tbody>
+        <tr ng-repeat="r in c.data.rows track by r.sys_id">
+          <td>
+            <a ng-href="?id=x_2336017_leave_detail&sys_id={{::r.sys_id}}">{{::r.title}}</a>
+            <small class="leave-number">{{::r.number}}</small>
+          </td>
+          <td><span class="leave-tag" ng-class="::'leave-tag-' + r.status">{{::r.status_label}}</span></td>
+          <td>{{::r.approver}}</td>
+          <td>{{::r.created}}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
