@@ -1,4 +1,5 @@
 import { ScriptInclude, ServicePortal, SPMenu, SPPage, SPWidget } from '@servicenow/sdk/core'
+import { leaveAgentPage } from './leave-agent.now'
 
 // 请假 Portal，网址是 /leave，员工和审批人共用。
 // 外观沿用 ServiceNow 自带的 Service Portal：主题和页头都引用 /sp 用的那一套，widget 用 Bootstrap 3 的类。
@@ -194,6 +195,7 @@ const leaveMenu = SPMenu({
     items: [
         { $id: Now.ID['leave-menu-form'], type: 'page', label: '提交请假申请', page: leaveFormPage, order: 100 },
         { $id: Now.ID['leave-menu-requests'], type: 'page', label: '我的请假申请', page: leaveRequestsPage, order: 200 },
+        { $id: Now.ID['leave-menu-agent'], type: 'page', label: '请假助手', page: leaveAgentPage, order: 250 },
         {
             $id: Now.ID['leave-menu-approvals'],
             type: 'scripted',

@@ -1,0 +1,8 @@
+# 请假代理 Agent 的沙箱。只用来读员工发来的 Word、Excel 这类文件，不能访问任何外部地址，也不能装软件包。
+name: leave-agent-env
+config:
+  type: cloud
+  networking:
+    type: limited
+    allow_package_managers: false
+    allow_mcp_servers: false
