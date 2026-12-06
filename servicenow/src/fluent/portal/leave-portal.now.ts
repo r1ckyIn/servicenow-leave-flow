@@ -26,6 +26,11 @@ ScriptInclude({
 
 const sharedCss = Now.include('./widgets/leave.scss')
 
+// 自带页头会在菜单里加一项英文的「Tours」（引导教程的入口）。它由系统属性 com.snc.guided_tours.sp.enable 控制，
+// 那是全实例的开关，关掉会影响自带的 /sp。所以这里只在请假 Portal 的页面上用页面级的 CSS 把它隐藏。
+// 页面级的 CSS 不限定在某个 widget 里，所以能作用到页头。
+const hideTours = '.gtd-dropdown-container { display: none; }'
+
 const requestsWidget = SPWidget({
     $id: Now.ID['leave-widget-requests'],
     id: 'x_2336017_leave_w_requests',
@@ -71,6 +76,7 @@ export const leaveRequestsPage = SPPage({
     pageId: 'x_2336017_leave_requests',
     title: '我的请假申请',
     public: false,
+    css: hideTours,
     containers: [
         {
             $id: Now.ID['leave-page-requests-container'],
@@ -98,6 +104,7 @@ export const leaveFormPage = SPPage({
     pageId: 'x_2336017_leave_form',
     title: '提交请假申请',
     public: false,
+    css: hideTours,
     containers: [
         {
             $id: Now.ID['leave-page-form-container'],
@@ -126,6 +133,7 @@ export const leaveDetailPage = SPPage({
     pageId: 'x_2336017_leave_detail',
     title: '请假申请',
     public: false,
+    css: hideTours,
     containers: [
         {
             $id: Now.ID['leave-page-detail-container'],
@@ -153,6 +161,7 @@ export const leaveApprovalsPage = SPPage({
     pageId: 'x_2336017_leave_approvals',
     title: '待我审批',
     public: false,
+    css: hideTours,
     containers: [
         {
             $id: Now.ID['leave-page-approvals-container'],

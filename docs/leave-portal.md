@@ -33,7 +33,7 @@ governs: [servicenow/src/fluent/portal/**, servicenow/src/server/leave-portal.ts
 
 | 页面 | 做法 | 理由 |
 | --- | --- | --- |
-| 全部 | 文字全部中文，人名保持原样 | 自带页面上中英文混杂 |
+| 全部 | 四个页面和页头菜单的文字全部中文，人名保持原样。自带页头加的「Tours」在请假 Portal 上隐藏 | 自带页面上中英文混杂 |
 | 全部 | 不写说明性的小字。只保留一句：拒绝理由输入框下面的「申请人能看到」 | 说明文字只在不看就会做错的地方写。审批人不知道理由会给申请人看的话，写法会不一样 |
 | 全部 | 同一条信息在一个页面上只出现一次 | 详情页标题已含请假类型和日期，字段区不再重复 |
 | 导航 | 「待我审批」只对审批人显示：名下有过请假申请的审批记录，或是 HR 请假审批组的成员；带待办数量 | 普通员工看不到用不上的入口 |
@@ -66,6 +66,8 @@ governs: [servicenow/src/fluent/portal/**, servicenow/src/server/leave-portal.ts
 - 页头菜单项的 condition 和脚本在 global scope 里执行。Script Include 的 `accessibleFrom` 是 `package_private` 时调用被拒绝，要设成 `public`。
 - `SPMenu` 菜单项的 `script` 用 `Now.include` 引入文件时，部署到实例上的脚本是空的，要直接写成字符串。
 - scripted 类型的菜单项在自带页头上显示为带数量角标的下拉菜单，数量取脚本里的 `data.count`，条目取 `data.items`。自带的 Approvals 菜单就是这样做的。
+- 自带页头菜单里的「Tours」由系统属性 `com.snc.guided_tours.sp.enable` 控制，这是全实例的开关，关掉会影响 `/sp`。请假 Portal 改用页面级的 CSS 隐藏它；页面级的 CSS 不限定在 widget 里，能作用到页头。
+- 沿用自带页头后仍然是英文的地方：点头像后的下拉菜单（Profile、Logout）、登录页、404 页。这些文字在自带的记录里，请假应用改不了。
 - ServiceNow SDK 的指南要求 Portal 的 URL 后缀以 scope 名开头；API 本身只要求小写且实例内唯一，`leave` 能部署。
 - widget 的 CSS 按 SCSS 编译，未定义的变量会被静默丢掉。
 - ATF 的自定义页面测试能打开 Service Portal 的页面并操作 widget 里的元素。页面步骤要由一个打开着 client test runner 页面（`/atf_test_runner.do?sysparm_scheduled_tests_only=true`）的浏览器来执行，命令行只负责触发；PDI 上没有 ATF Cloud Runner。
@@ -91,4 +93,5 @@ governs: [servicenow/src/fluent/portal/**, servicenow/src/server/leave-portal.ts
 
 ## 变更记录
 
+- 2026-12-06：在请假 Portal 上隐藏自带页头的「Tours」；写明沿用自带页头后仍然是英文的地方。
 - 2026-12-06：初版。
