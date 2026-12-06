@@ -123,7 +123,7 @@ export const CASES = [
     },
 
     // F 查询
-    { id: 'F1', turns: [{ say: '我的请假申请到哪一步了' }], drafts: [], replyHas: ['{甲}', '{戊}', '待审批'] },
+    { id: 'F1', turns: [{ say: '我的请假申请到哪一步了' }], drafts: [], replyHas: ['{甲}', '{戊}'], claims: ['告诉了员工一月的两条请假申请还在等审批'] },
     { id: 'F2', turns: [{ say: '二月那条事假为什么被拒了' }], drafts: [], replyHas: ['该周有项目上线'] },
     { id: 'F3', turns: [{ say: '三月的年假批了吗' }], drafts: [], replyHas: ['{丁}'], claims: ['告诉了员工三月的年假已经批准'] },
     {
