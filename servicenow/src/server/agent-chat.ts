@@ -1,10 +1,10 @@
-import { gs, GlideRecord, GlideSysAttachment, GlideDateTime, GlideDigest } from '@servicenow/glide'
+import { gs, GlideRecord, GlideDateTime, GlideDigest } from '@servicenow/glide'
 import { AGENT_ID, AGENT_VERSION, ENVIRONMENT_ID } from './agent-ids.ts'
-import { callApi, errorText, isOk, uploadAttachment } from './agent-anthropic.ts'
+import { callApi, errorText, isOk, uploadPrepared } from './agent-anthropic.ts'
 import { analyze, contextBlock, findExecuteError, notificationBlock, DRAFT_TOOLS, EXECUTE_TOOL } from './agent-transcript.ts'
 import type { ContentBlock, DisplayItem, MessageFile, SessionEvent, SessionState, Transcript } from './agent-transcript.ts'
-import { deleteStagedFiles, draftLeaveRequest, draftWithdrawal, executeDraft, getLeaveRequest, listLeaveRequests, listStagedFiles, weekdayOf } from './agent-tools.ts'
-import type { ToolResult } from './agent-tools.ts'
+import { draftLeaveRequest, draftWithdrawal, executeDraft, getLeaveRequest, listLeaveRequests, listStagedFiles, weekdayOf } from './agent-tools.ts'
+import type { SubmitProducer, ToolResult } from './agent-tools.ts'
 
 /**
  * 「请假助手」页面的服务器一侧。循环由 Anthropic 的 Managed Agents 运行，这里只做四件事：
@@ -19,8 +19,6 @@ const BUDGET_CENTS = '200'
 /** 内容能直接放进消息里的文件类型。其余类型放进会话的沙箱，由请假代理 Agent 自己转换。 */
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
 const DOCUMENT_TYPES = ['application/pdf', 'text/plain']
-/** 超过这个大小的文件不读内容，照样作为附件提交。图片由浏览器缩小出一份副本来读。 */
-const READ_LIMIT_BYTES = 10 * 1024 * 1024
 const SESSION_CACHE = 'x_2336017_leave.agent_sessions'
 const UNAVAILABLE = '请假助手暂时不可用。'
 
@@ -34,7 +32,7 @@ export interface ChatResult {
     state?: SessionState
     /** 文件暂存的位置。页面把文件传到 sc_cart_item 加这个编号上 */
     guid?: string
-    /** 读大图片用的缩小副本暂存的位置 */
+    /** 给大模型读的那一份暂存的位置 */
     readGuid?: string
 }
 
@@ -140,7 +138,7 @@ export function startSession(): ChatResult {
 }
 
 /** 执行请假代理 Agent 调用的一个工具。 */
-function runTool(use: SessionEvent, t: Transcript, guid: string): ToolResult {
+function runTool(use: SessionEvent, t: Transcript, guid: string, submit: SubmitProducer): ToolResult {
     const input = use.input || {}
     if (use.name === 'list_leave_requests') {
         return listLeaveRequests()
@@ -162,7 +160,7 @@ function runTool(use: SessionEvent, t: Transcript, guid: string): ToolResult {
             return { isError: true, body: { attempted: false, ok: false, errors: [error] } }
         }
         const draft = t.drafts[draftId]
-        const body = executeDraft(draft.card, guid)
+        const body = executeDraft(draft.card, guid, submit)
         // 同一批里再有一次执行同一份草稿的调用时，这里已经能拦下。
         draft.attempted = !!body.attempted
         draft.succeeded = !!body.ok
@@ -176,8 +174,9 @@ function runTool(use: SessionEvent, t: Transcript, guid: string): ToolResult {
  * 页面每秒调用一次，直到这一轮结束。
  *
  * @param expectId 页面刚发出的那条消息的事件编号
+ * @param submit 提交 Record Producer 的函数，见 agent-tools.ts
  */
-export function syncSession(sessionId: string, expectId: string): ChatResult {
+export function syncSession(sessionId: string, expectId: string, submit: SubmitProducer): ChatResult {
     if (!ownsSession(sessionId)) {
         return failed('这个对话已经不存在了，请点「新对话」。')
     }
@@ -191,7 +190,7 @@ export function syncSession(sessionId: string, expectId: string): ChatResult {
         const results: unknown[] = []
         for (let i = 0; i < t.pending.length; i++) {
             const use = t.pending[i]
-            const result = runTool(use, t, guid)
+            const result = runTool(use, t, guid, submit)
             if (DRAFT_TOOLS.indexOf(String(use.name)) >= 0 && !result.isError) {
                 // 草稿编号就是这次工具调用的事件编号。
                 result.body.draft_id = use.id
@@ -211,29 +210,36 @@ export function syncSession(sessionId: string, expectId: string): ChatResult {
     return view(sessionId, t)
 }
 
+/** 浏览器为一个文件准备的、给大模型读的那一份：整个 multipart 请求体暂存成的附件。太大的图片是缩小之后的。 */
+export interface ReadCopy {
+    id: string
+    boundary: string
+    /** 这一份的文件类型。图片缩小后是 image/jpeg */
+    type: string
+}
+
 /**
  * 把员工这次发来的一个暂存文件交给大模型读，返回消息里要加的内容和 context 里的说明。
  * 图片、PDF、纯文本上传到 Anthropic 后在消息里引用；其余类型挂进会话的沙箱。
  * 消息里只放文件编号、不放文件内容：事件列表会原样带回消息，放内容的话每次轮询都要把文件取回来一遍。
+ *
+ * @param copy 没有这一份（文件太大、浏览器没传上来）时文件不读，照样作为附件提交
  */
-function readFile(sessionId: string, attachment: GlideRecord, copy: GlideRecord | null): { file: MessageFile; block: ContentBlock | null } {
+function readFile(sessionId: string, attachment: GlideRecord, copy: ReadCopy | null): { file: MessageFile; block: ContentBlock | null } {
     const name = String(attachment.getValue('file_name') || '')
-    const type = String(attachment.getValue('content_type') || '').toLowerCase()
     const unread = { file: { name: name, how: 'unread' as const }, block: null }
-    // 太大的图片读浏览器缩小出来的副本，原图照样暂存和提交。
-    const source = copy || attachment
-    if (Number(source.getValue('size_bytes') || 0) > READ_LIMIT_BYTES) {
+    if (!copy) {
         return unread
     }
-    const sourceType = copy ? String(copy.getValue('content_type') || '').toLowerCase() : type
-    const fileId = uploadAttachment(source)
+    const type = String(copy.type || '').toLowerCase()
+    const fileId = uploadPrepared(copy.id, String(copy.boundary || ''))
     if (!fileId) {
         return unread
     }
-    if (IMAGE_TYPES.indexOf(sourceType) >= 0) {
+    if (IMAGE_TYPES.indexOf(type) >= 0) {
         return { file: { name: name, how: 'attached' }, block: { type: 'image', source: { type: 'file', file_id: fileId } } }
     }
-    if (DOCUMENT_TYPES.indexOf(sourceType) >= 0) {
+    if (DOCUMENT_TYPES.indexOf(type) >= 0) {
         return { file: { name: name, how: 'attached' }, block: { type: 'document', source: { type: 'file', file_id: fileId } } }
     }
     // 沙箱里的路径不用原文件名，文件名里的空格和中文会让命令行难写。
@@ -263,10 +269,11 @@ function getAttachment(id: string, guid: string): GlideRecord | null {
  *
  * @param today 员工设备上的当前日期，yyyy-MM-dd。「明天」按它换算
  * @param attachmentIds 这次新暂存的文件
- * @param copies 读大图片用的缩小副本：原图的附件编号对应副本的附件编号
+ * @param copies 给大模型读的那一份：暂存文件的附件编号对应浏览器准备的 ReadCopy
  * @param failedNames 没能传到 ServiceNow 的文件名
+ * @param emptyNames 空文件的文件名。空文件浏览器不暂存
  */
-export function sendMessage(sessionId: string, text: string, today: string, attachmentIds: string[], copies: { [id: string]: string }, failedNames: string[]): ChatResult {
+export function sendMessage(sessionId: string, text: string, today: string, attachmentIds: string[], copies: { [id: string]: ReadCopy }, failedNames: string[], emptyNames: string[]): ChatResult {
     if (!ownsSession(sessionId)) {
         return failed('这个对话已经不存在了，请点「新对话」。')
     }
@@ -282,23 +289,15 @@ export function sendMessage(sessionId: string, text: string, today: string, atta
     const date = /^\d{4}-\d{2}-\d{2}$/.test(today) && weekdayOf(today) ? today : new GlideDateTime().getLocalDate().getByFormat('yyyy-MM-dd')
     const files: MessageFile[] = []
     const blocks: ContentBlock[] = []
-    const store = new GlideSysAttachment()
     for (let i = 0; i < attachmentIds.length; i++) {
         const attachment = getAttachment(String(attachmentIds[i]), guid)
         if (!attachment) {
             continue
         }
-        if (Number(attachment.getValue('size_bytes') || 0) === 0) {
-            // 空文件不收，否则会随提交挂到请假申请上。
-            files.push({ name: String(attachment.getValue('file_name') || ''), how: 'empty' })
-            store.deleteAttachment(attachment.getUniqueValue())
-            continue
-        }
-        const copy = getAttachment(String((copies || {})[attachment.getUniqueValue()] || ''), readCopyGuid(sessionId))
+        // 给大模型读的那一份只认暂存在这个会话的另一个位置上的附件。用完由浏览器删掉。
+        const offered = (copies || {})[attachment.getUniqueValue()]
+        const copy = offered && getAttachment(String(offered.id || ''), readCopyGuid(sessionId)) ? offered : null
         const read = readFile(sessionId, attachment, copy)
-        if (copy) {
-            store.deleteAttachment(copy.getUniqueValue())
-        }
         files.push(read.file)
         if (read.block) {
             blocks.push(read.block)
@@ -306,6 +305,9 @@ export function sendMessage(sessionId: string, text: string, today: string, atta
     }
     for (let n = 0; n < (failedNames || []).length; n++) {
         files.push({ name: String(failedNames[n]), how: 'upload_failed' })
+    }
+    for (let m = 0; m < (emptyNames || []).length; m++) {
+        files.push({ name: String(emptyNames[m]), how: 'empty' })
     }
     const content: ContentBlock[] = [{ type: 'text', text: contextBlock({ today: date, weekday: weekdayOf(date), files: files }) }]
     const sent = sendEvents(sessionId, [
@@ -321,7 +323,7 @@ export function sendMessage(sessionId: string, text: string, today: string, atta
  * 员工点了卡片上的「确认」。草稿从会话记录里取出来直接执行，不经过大模型；
  * 执行结果作为一条通知发进会话，由请假代理 Agent 把记录编号和记录内容回给员工。
  */
-export function confirmDraft(sessionId: string, draftId: string): ChatResult {
+export function confirmDraft(sessionId: string, draftId: string, submit: SubmitProducer): ChatResult {
     if (!ownsSession(sessionId)) {
         return failed('这个对话已经不存在了，请点「新对话」。')
     }
@@ -334,7 +336,7 @@ export function confirmDraft(sessionId: string, draftId: string): ChatResult {
     if (error) {
         return failed(error.indexOf('草稿编号') >= 0 ? '这张卡片已经失效。' : error)
     }
-    const result = executeDraft(t.drafts[draftId].card, stagingGuid(sessionId, t.submitCount))
+    const result = executeDraft(t.drafts[draftId].card, stagingGuid(sessionId, t.submitCount), submit)
     const sent = sendEvents(sessionId, [{ type: 'user.message', content: [{ type: 'text', text: notificationBlock(draftId, result) }] }])
     if (!sent.ok) {
         // 写入已经做了，只是没能告诉请假代理 Agent。把结果直接告诉员工。
@@ -358,15 +360,10 @@ function deleteSession(sessionId: string): boolean {
     return true
 }
 
-/** 员工点了「新对话」：删除上一个会话，没有提交的暂存文件一并删掉。 */
+/** 员工点了「新对话」：删除上一个会话。没有提交的暂存文件由浏览器删，应用 scope 里的脚本删不了 sc_cart_item 上的附件。 */
 export function resetSession(sessionId: string): ChatResult {
     if (!ownsSession(sessionId)) {
         return { ok: true, error: '' }
-    }
-    const events = listEvents(sessionId)
-    if (events) {
-        deleteStagedFiles(stagingGuid(sessionId, analyze(events, '').submitCount))
-        deleteStagedFiles(readCopyGuid(sessionId))
     }
     // 删不掉（比如还在处理）就留给每天的清理任务。
     deleteSession(sessionId)

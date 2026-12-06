@@ -44,10 +44,11 @@ governs: []
 | 事项 | 做法 | 理由 |
 | --- | --- | --- |
 | 收哪些文件 | 类型不限，可以放多个 | 表单能交的文件，请假代理 Agent 也能交 |
+| 给大模型读的那一份 | Files API 只收 multipart 请求。整个请求体由浏览器拼好，经 Attachment API 暂存成一个附件（放在会话的另一个暂存位置上），服务器原样转发给 Files API，发完由浏览器删掉 | 服务器端脚本只能从附件里读二进制的请求体，而服务器端写不了这个临时附件，见依据 |
 | 暂存 | 文件拖进来就传到表单用的同一个暂存位置（`sc_cart_item` 加一个 GUID），提交时随提交转到请假申请上。GUID 由服务器用会话编号和已经提交成功的次数算出，每次提交换一个。放进来又被员工移除的文件、空文件，暂存的那一份删掉；点「新对话」时没有提交的暂存文件一并删掉 | 提交时文件要已经在 ServiceNow 里；员工刷新页面后文件还在 |
 | 读内容 | 文件随员工的下一条消息交给大模型读，读出的内容只用来填草稿。文件内容和员工的话冲突时追问 | 用户决定。员工可以说「按这张病假条请假」 |
 | 图片、PDF、纯文本 | 上传到 Anthropic 的 Files API，在员工的消息里按文件编号引用，只发一次。超过 10 MB 的图片由浏览器缩小出一份副本来读，原图照样暂存和提交。这些文件在删除会话时一并删除 | Claude 的接口直接支持这几类；单张图片上限是 10 MB。消息里不直接放文件内容，原因见依据 |
-| 其他类型 | 上传到 Anthropic 的 Files API，挂进会话的沙箱，请假代理 Agent 用沙箱里的读文件和命令行工具自己转换，读不出来再告诉员工这个文件的内容没有读。沙箱不能联网。挂进会话时 Anthropic 复制一份、跟着会话删除，上传的那一份挂完就删。超过 10 MB 的不读，照样作为附件提交。multipart 请求体的拼法见依据 | 用户决定：读不了的先转格式，实在读不了再告知。沙箱里装有读 Word 和 Excel 的库 |
+| 其他类型 | 上传到 Anthropic 的 Files API，挂进会话的沙箱，请假代理 Agent 用沙箱里的读文件和命令行工具自己转换，读不出来再告诉员工这个文件的内容没有读。沙箱不能联网。挂进会话时 Anthropic 复制一份、跟着会话删除，上传的那一份挂完就删。超过 10 MB 的不读，照样作为附件提交 | 用户决定：读不了的先转格式，实在读不了再告知。沙箱里装有读 Word 和 Excel 的库 |
 | 认不出需要的信息 | 照收，提醒员工审批人可能也无法判断这份附件 | 用户决定 |
 
 对话：
@@ -93,7 +94,7 @@ governs: []
 - 实例对外提供 UI Script 时会把脚本里的 `${...}` 删掉。deep-chat 的发布文件里有 279 处，不改写就是语法错误；把模板字符串改写成 `"".concat(...)` 之后，实例返回的内容和本地文件逐字节一致。
 - 转换后的 deep-chat 在请假 Portal 的页面上能渲染，`addMessage` 能加消息，消息里的自定义 HTML 按钮能绑定点击。给组件的属性赋值会让组件重新渲染并清空消息，属性要在加消息之前设好。组件要设 `display: block`，否则宽度只有 100px。
 - UI Script 的网址上的缓存参数不变时，浏览器继续用旧文件。
-- 请假应用的 scope 里能发二进制的 multipart 请求：把分隔行、文件、结尾拼成一段 base64，用 `GlideSysAttachment.writeBase64` 写成临时附件，再用 `RESTMessageV2.setRequestBodyFromAttachment` 发出，发完删除临时附件。拼的时候，分隔行用空格补到字节数是 3 的倍数；文件的 base64 末尾有补位时，最后 4 个字符要解码后和结尾一起重新编码。发到回显服务的 256 个字节（0 到 255 各一个）原样到达；同样格式的请求体从本机发给 Files API 返回 200。实例上还没有 API 密钥，从 ServiceNow 直接发到 Files API 这一步没有测。
+- 请假应用的 scope 里能发二进制的请求体：`RESTMessageV2.setRequestBodyFromAttachment` 从一个附件读。发到回显服务的 256 个字节（0 到 255 各一个）原样到达。
 - Files API 返回的 `expires_at` 是 `null`，上传的文件不会自动过期。
 - 转换后的 deep-chat 文件、许可证和改写模板字符串的脚本在 `servicenow/src/fluent/portal/vendor/`。UI Script 用 `Record` 定义在 `sys_ui_script` 表上（`ui_type` 是 1），`JsInclude` 的 `sysUiScript` 指向它。
 - 实际调用确认的 Managed Agents 接口：agent 的 `model` 写成 `{id, speed, effort}`；建会话时带 `budget` 和 `metadata`；取事件用 `GET /v1/sessions/{id}/events?limit=100&order=asc`；等待工具结果时，`session.status_idle` 事件的 `stop_reason` 是 `requires_action`，带 `event_ids`；工具结果用 `user.custom_tool_result` 加 `custom_tool_use_id` 送回。
@@ -118,7 +119,10 @@ governs: []
 - 事件列表会原样带回 `user.message` 的内容，包括 base64 的图片。所以图片和 PDF 不直接放进消息，改成上传后按文件编号引用（`source` 的 `type` 是 `file`），否则每次轮询都要把文件取回来一遍。
 - `user.message` 接受三种文件内容：base64、文件编号、纯文本的 `document`。给会话加文件资源要求 agent 开着沙箱的 `read` 工具。
 - 取事件支持 `order=desc` 和 `limit`，翻页用返回的 `next_page`。会话列表支持按 `agent_id` 和 `created_at[lt]` 筛选。
-- 没有实测的：在实例上用真实的 API 密钥从 ServiceNow 调用 Anthropic 的完整链路；沙箱启动对第一轮等待时间的影响。
+- 服务器端写不了发给 Files API 用的临时附件：应用 scope 里的脚本往 `sc_cart_item` 上写附件返回空（管理员也一样）；挂在没有保存的请假申请上时管理员能写，没有角色的员工写不进去。应用 scope 里的脚本也删不了 `sc_cart_item` 上的附件，所以删暂存文件都由浏览器调 Attachment API 做。
+- Attachment API 会按内容判断文件类型，和文件名的扩展名对不上就返回 400（`Invalid file type`）。文件名不带扩展名时各种内容都能传。
+- 模块（`src/server/`）里从 `@servicenow/glide/sn_sc` 导入的 `CatItem` 在实例上不可用，调用时报 `undefined is not a function`；普通脚本里的全局 `sn_sc.CatItem` 正常。所以提交函数写在 Script Include 里，传进模块。
+- 用没有角色的演示用户在请假 Portal 上跑通了：一句话出草稿、含糊的话不执行、点按钮确认提交、查询、打字确认撤回、拖进纯文本和 CSV 两个文件后按文件内容出草稿（CSV 走沙箱）、日期重叠时给出已有记录的编号、打字确认带附件的提交、刷新页面后接着原来的对话、点「新对话」清掉暂存文件。不带文件的一轮从发出到回复显示约 5 秒，带两个文件的第一轮约 13 秒。图片、PDF、Word、Excel、超过 10 MB 的文件和每天的清理任务还没有测。
 
 ### 否决的备选
 
@@ -153,6 +157,7 @@ governs: []
 
 ## 变更记录
 
+- 2026-12-07：给大模型读的那一份文件改成由浏览器拼好请求体、服务器转发，因为服务器端写不了临时附件；写入在请假 Portal 上跑通的范围和等待时间。
 - 2026-12-07：写入动手前四项实测和实现时实测的结果。图片和 PDF 从直接放进消息改成上传后按文件编号引用；写明服务器端提交 Record Producer 的参数、GUID 每次提交换一个、执行过的草稿不能再执行、会话归属的核对方式、沙箱只开两个工具。
 - 2026-12-07：加入转换后的 deep-chat 文件和转换脚本的位置、multipart 请求体的拼法、实际调用确认的接口。
 - 2026-12-07：写入 deep-chat 加载、multipart 上传、每一轮等待时间的实测结果。去掉改用 quikchat 和不读文件两条退路；Files API 的文件不会自动过期，改为删除会话时一并删除；用户看过等待时间后决定保留 Managed Agents。

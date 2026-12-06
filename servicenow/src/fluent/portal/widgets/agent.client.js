@@ -6,7 +6,7 @@ api.controller = function ($http, $q, $window, $timeout) {
     var POLL_MS = 1000
     // 一轮最多等这么多次轮询，超过就当作出错。
     var POLL_LIMIT = 150
-    // 超过这个大小的图片大模型读不了，由浏览器缩小出一份副本来读，原图照样暂存和提交。
+    // 超过这个大小的文件不交给大模型读，照样暂存和提交。图片例外：缩小出一份来读。
     var IMAGE_LIMIT = 10 * 1024 * 1024
     var IMAGE_MAX_SIDE = 2576
     var UNAVAILABLE = '请假助手暂时不可用，请改用<a href="?id=x_2336017_leave_form">表单</a>提交。'
@@ -236,29 +236,49 @@ api.controller = function ($http, $q, $window, $timeout) {
         return file.name + '|' + file.size + '|' + file.lastModified
     }
 
+    // 给大模型读的那一份。Anthropic 的 Files API 只收 multipart 请求，ServiceNow 的服务器端脚本又只能从附件里读二进制的请求体，
+    // 所以整个请求体在这里拼好，暂存成一个附件，服务器原样转发。结果是 { id, boundary, type }，不读的文件是 null。
+    function prepareReadCopy(file) {
+        var isImage = String(file.type).indexOf('image/') === 0
+        var source = file.size <= IMAGE_LIMIT ? $q.when(file) : isImage ? shrink(file) : $q.when(null)
+        return source.then(function (blob) {
+            if (!blob || !blob.size) {
+                return null
+            }
+            var boundary = 'leave'
+            for (var i = 0; i < 32; i++) {
+                boundary += Math.floor(Math.random() * 16).toString(16)
+            }
+            var type = blob === file ? file.type || 'application/octet-stream' : 'image/jpeg'
+            var head =
+                '--' + boundary + '\r\nContent-Disposition: form-data; name="file"; filename="' + file.name.replace(/["\r\n]/g, '_') + '"\r\nContent-Type: ' + type + '\r\n\r\n'
+            var body = new Blob([head, blob, '\r\n--' + boundary + '--\r\n'])
+            // 文件名不带扩展名：Attachment API 会按内容判断文件类型，和扩展名对不上就拒收（在 PDI 上实测过）。
+            return uploadTo(readGuid, body, 'read-copy', 'application/octet-stream').then(function (id) {
+                return { id: id, boundary: boundary, type: type }
+            })
+        })
+    }
+
     // 文件一放进聊天框就暂存到 ServiceNow：和表单一样传到 sc_cart_item 加一个编号上，提交时随提交转到请假申请上。
-    // 结果是 { id, copyId }；没传上去时是 { failed: true }。
+    // 结果是 { id, copy }；没传上去时是 { failed: true }；空文件不暂存，是 { empty: true }。
     function stageOne(file) {
+        if (!file.size) {
+            return $q.when({ empty: true })
+        }
         return ensureSession()
             .then(function () {
                 return uploadTo(guid, file, file.name, file.type)
             })
             .then(function (id) {
-                if (file.size <= IMAGE_LIMIT || String(file.type).indexOf('image/') !== 0) {
-                    return { id: id }
-                }
-                return shrink(file)
-                    .then(function (blob) {
-                        return blob ? uploadTo(readGuid, blob, 'read-copy.jpg', 'image/jpeg') : ''
-                    })
-                    .then(
-                        function (copyId) {
-                            return { id: id, copyId: copyId }
-                        },
-                        function () {
-                            return { id: id }
-                        }
-                    )
+                return prepareReadCopy(file).then(
+                    function (copy) {
+                        return { id: id, copy: copy }
+                    },
+                    function () {
+                        return { id: id, copy: null }
+                    }
+                )
             })
             .catch(function () {
                 return { failed: true }
@@ -277,7 +297,7 @@ api.controller = function ($http, $q, $window, $timeout) {
 
     // 发消息时等这些文件都传完。放进来之后又被员工移除的文件，把暂存的那一份删掉，否则会随提交挂到请假申请上。
     function stage(files) {
-        var staged = { attachments: [], copies: {}, failed: [] }
+        var staged = { attachments: [], copies: {}, failed: [], empty: [] }
         var mine = staging
         staging = {}
         var waits = files.map(function (file) {
@@ -285,28 +305,31 @@ api.controller = function ($http, $q, $window, $timeout) {
             var upload = mine[key] || stageOne(file)
             delete mine[key]
             return upload.then(function (result) {
-                if (result.failed) {
-                    staged.failed.push(file.name)
+                if (result.failed || result.empty) {
+                    staged[result.failed ? 'failed' : 'empty'].push(file.name)
                     return
                 }
                 staged.attachments.push(result.id)
-                if (result.copyId) {
-                    staged.copies[result.id] = result.copyId
+                if (result.copy) {
+                    staged.copies[result.id] = result.copy
                 }
             })
         })
         Object.keys(mine).forEach(function (key) {
             mine[key].then(function (result) {
-                ;[result.id, result.copyId].forEach(function (id) {
-                    if (id) {
-                        $http.delete('/api/now/attachment/' + id, { headers: { 'X-UserToken': $window.g_ck } })
-                    }
-                })
+                remove(result.id)
+                remove(result.copy && result.copy.id)
             })
         })
         return $q.all(waits).then(function () {
             return staged
         })
+    }
+
+    function remove(attachmentId) {
+        if (attachmentId) {
+            $http.delete('/api/now/attachment/' + attachmentId, { headers: { 'X-UserToken': $window.g_ck } })
+        }
     }
 
     function localDate() {
@@ -324,7 +347,7 @@ api.controller = function ($http, $q, $window, $timeout) {
                 return stage(files)
             })
             .then(function (staged) {
-                return server({
+                var sent = server({
                     action: 'send',
                     session: sessionId,
                     text: text,
@@ -333,7 +356,15 @@ api.controller = function ($http, $q, $window, $timeout) {
                     attachments: staged.attachments,
                     copies: staged.copies,
                     failed: staged.failed,
+                    empty: staged.empty,
                 })
+                // 给大模型读的那一份发完就删，留下的只有要随提交挂到请假申请上的原文件。
+                sent.finally(function () {
+                    Object.keys(staged.copies).forEach(function (id) {
+                        remove(staged.copies[id].id)
+                    })
+                })
+                return sent
             })
     }
 
@@ -369,11 +400,13 @@ api.controller = function ($http, $q, $window, $timeout) {
                         messages.push({ role: 'ai', html: UNAVAILABLE })
                     }
                     // 第一条替换等待的动画，其余的接在后面。
-                    signals.onResponse(messages[0])
-                    for (var i = 1; i < messages.length; i++) {
-                        chat.addMessage(messages[i])
-                    }
-                    track(result.items)
+                    // onResponse 是异步的，等它把第一条放好再加后面的，否则顺序会反。
+                    return $q.when(signals.onResponse(messages[0])).then(function () {
+                        for (var i = 1; i < messages.length; i++) {
+                            chat.addMessage(messages[i])
+                        }
+                        track(result.items)
+                    })
                 },
                 function (error) {
                     signals.onResponse({ role: 'ai', html: typeof error === 'string' && error ? escapeHtml(error) : UNAVAILABLE })
@@ -396,10 +429,11 @@ api.controller = function ($http, $q, $window, $timeout) {
     function configure(items) {
         chat.history = items.map(toMessage)
         chat.introMessage = { text: '你好，我是请假助手。直接告诉我要请哪天的假、什么原因，或者问我你的请假申请到哪一步了。' }
-        chat.textInput = { placeholder: { text: '例如：明天发烧，请一天病假' } }
+        chat.textInput = { placeholder: { text: '例如：明天发烧，请一天病假' }, styles: { container: { width: '85%' }, text: { fontSize: '14px', padding: '8px 10px' } } }
         chat.mixedFiles = { files: { maxNumberOfFiles: 10 } }
         chat.dragAndDrop = true
-        chat.chatStyle = { border: '1px solid #d7e1e5', borderRadius: '4px' }
+        // 组件自己有默认的宽高和按根字号算的字号，这里改成占满面板、和页面一样的 14px。
+        chat.chatStyle = { width: '100%', height: '560px', border: '1px solid #d7e1e5', borderRadius: '4px', fontSize: '14px' }
         chat.messageStyles = { default: { shared: { bubble: { maxWidth: '80%' } } } }
         chat.htmlClassUtilities = {
             'leave-confirm': {
@@ -432,6 +466,18 @@ api.controller = function ($http, $q, $window, $timeout) {
             return
         }
         var old = sessionId
+        // 没有提交的暂存文件一并删掉，否则留在 ServiceNow 里没人认领。
+        ;[guid, readGuid].forEach(function (target) {
+            if (target) {
+                $http
+                    .get('/api/now/attachment', { params: { sysparm_query: 'table_name=sc_cart_item^table_sys_id=' + target, sysparm_fields: 'sys_id' }, headers: { 'X-UserToken': $window.g_ck } })
+                    .then(function (response) {
+                        ;((response.data && response.data.result) || []).forEach(function (row) {
+                            remove(row.sys_id)
+                        })
+                    })
+            }
+        })
         remember('')
         guid = ''
         readGuid = ''
@@ -440,7 +486,7 @@ api.controller = function ($http, $q, $window, $timeout) {
         staging = {}
         chat.clearMessages()
         if (old) {
-            // 删除上一个会话，没有提交的暂存文件一并删掉。
+            // 删除上一个会话。
             server({ action: 'reset', session: old })
         }
     }

@@ -1,5 +1,4 @@
-import { gs, GlideRecord, GlideRecordSecure, GlideSysAttachment } from '@servicenow/glide'
-import { CatItem } from '@servicenow/glide/sn_sc'
+import { gs, GlideRecord, GlideRecordSecure } from '@servicenow/glide'
 import { LEAVE_TYPE_LABELS, isLeaveType } from './leave-request-defaults.ts'
 import { STATUS_LABELS } from './leave-status.ts'
 import { findLeaveRequestErrors } from './leave-request-validation.ts'
@@ -25,6 +24,12 @@ export interface StagedFile {
     size: number
     type: string
 }
+
+/**
+ * 提交 Record Producer 的函数，返回结果的 JSON 字符串。由 Script Include 传进来：
+ * 模块里导入的 sn_sc.CatItem 在实例上不可用（在 PDI 上实测过），普通脚本里的全局 sn_sc.CatItem 可以用。
+ */
+export type SubmitProducer = (producerId: string, body: { [key: string]: unknown }) => string
 
 export interface ToolResult {
     isError: boolean
@@ -75,14 +80,6 @@ export function listStagedFiles(guid: string): StagedFile[] {
         })
     }
     return files
-}
-
-export function deleteStagedFiles(guid: string) {
-    const staged = listStagedFiles(guid)
-    const files = new GlideSysAttachment()
-    for (let i = 0; i < staged.length; i++) {
-        files.deleteAttachment(staged[i].id)
-    }
 }
 
 /** 一条请假申请给大模型看的内容。 */
@@ -239,7 +236,7 @@ function decodeEntities(text: string): string {
  * 执行一份提交草稿。写入的内容只取卡片上的，卡片存在会话记录里，浏览器和大模型都改不了。
  * 返回的 attempted 表示已经向 ServiceNow 发起过写入；尝试过的草稿不能再执行。
  */
-function executeSubmit(card: DraftCard, guid: string): { [key: string]: unknown } {
+function executeSubmit(card: DraftCard, guid: string, submit: SubmitProducer): { [key: string]: unknown } {
     // 卡片上列的文件就是要挂到请假申请上的文件。出草稿之后暂存的文件变了，写入的就和员工看到的不一样。
     const staged = listStagedFiles(guid).map((file) => file.id).sort().join(',')
     const shown = (card.attachments || []).map((file) => file.id).sort().join(',')
@@ -248,7 +245,7 @@ function executeSubmit(card: DraftCard, guid: string): { [key: string]: unknown 
     }
     const producerId = findLeaveProducerId()
     // 和自带的提交接口传的是同一组参数。sysparm_item_guid 是暂存文件的位置，文件随提交转到请假申请上。
-    const response = new CatItem(producerId).submitProducer({
+    const response = submit(producerId, {
         sysparm_id: producerId,
         sysparm_action: 'execute_producer',
         sysparm_item_guid: guid,
@@ -261,7 +258,7 @@ function executeSubmit(card: DraftCard, guid: string): { [key: string]: unknown 
             req_reason: card.reason,
         },
     })
-    const result = JSON.parse(JSON.stringify(response)) || {}
+    const result = JSON.parse(response || '{}') || {}
     // 被服务器端校验拒绝时不抛错，要靠 sys_id 和 number 判断。
     if (!result.number || !result.sys_id || result.sys_id === '-1') {
         const messages: string[] = (result.$$uiNotification || []).map((n: { message: string }) => decodeEntities(String(n.message)))
@@ -284,9 +281,9 @@ function executeWithdraw(card: DraftCard): { [key: string]: unknown } {
 }
 
 /** 执行一份草稿。调用之前要先用 findExecuteError 核对过。 */
-export function executeDraft(card: DraftCard, guid: string): { [key: string]: unknown } {
+export function executeDraft(card: DraftCard, guid: string, submit: SubmitProducer): { [key: string]: unknown } {
     try {
-        return card.action === 'submit' ? executeSubmit(card, guid) : executeWithdraw(card)
+        return card.action === 'submit' ? executeSubmit(card, guid, submit) : executeWithdraw(card)
     } catch (e) {
         gs.error('请假代理 Agent：执行草稿出错，' + e)
         return {
