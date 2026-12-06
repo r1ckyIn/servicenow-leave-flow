@@ -138,3 +138,14 @@ test('拒绝回答、到达花费上限、出错各有各的状态；消息里�
     assert.deepEqual(t.fileIds, ['file_1'])
     assert.deepEqual(t.items[0].files, ['a.pdf'])
 })
+
+test('调用工具之前写的那句话不显示，工具结果之后的回复照常显示', () => {
+    const use = useTool('draft_leave_request', {})
+    const note = say('Sick leave 2026-12-08. Draft it.')
+    const reply = say('请核对')
+    const shell: SessionEvent = { id: id(), type: 'agent.tool_use', name: 'bash', input: {} }
+    const events = [running(), employee('按文件请假'), say('先读文件'), shell, note, use, idle('requires_action'), result(use, { ok: true, card: card }), running(), reply, idle('end_turn')]
+    const t = analyze(events, '')
+    assert.deepEqual(t.items.map((item) => item.kind), ['user', 'draft', 'agent'])
+    assert.equal(t.items[2].id, reply.id)
+})
