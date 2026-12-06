@@ -1,4 +1,4 @@
-// 四个 widget 共用的样式。面板、表格、按钮、输入框用自带主题的 Bootstrap 样式，这里只写主题里没有的部分。
+// 各个 widget 共用的样式。面板、表格、按钮、输入框用自带主题的 Bootstrap 样式，这里只写主题里没有的部分。
 .leave-page { margin-top: 20px; }
 .leave-empty { padding: 48px 24px; }
 .leave-table {
@@ -49,3 +49,6 @@
 .leave-activity-who { font-size: 16px; }
 .leave-activity-time { float: right; font-size: 12px; }
 .leave-activity-text { margin-top: 4px; font-size: 13px; white-space: pre-wrap; word-wrap: break-word; }
+.leave-agent-head { display: flex; justify-content: space-between; align-items: center; }
+// deep-chat 是自定义元素，默认不是块级，不设 display 时宽度只有 100px。
+.leave-agent-chat { display: block; width: 100%; height: 560px; }

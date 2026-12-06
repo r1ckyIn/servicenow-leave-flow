@@ -1,4 +1,4 @@
-# 密钥扫描的配置。沿用 gitleaks 的默认规则，只放行下面两种误报。
+# 密钥扫描的配置。沿用 gitleaks 的默认规则，只放行下面三种误报。
 [extend]
 useDefault = true
 
@@ -21,3 +21,13 @@ condition = "AND"
 paths = ['''^servicenow/src/fluent/portal/vendor/deep-chat\.iife\.js$''']
 regexTarget = "match"
 regexes = ['''apikey",this\.urlPrefix=''']
+
+# 请假代理 Agent 的代码里有一个常量存的是系统属性的名字（密钥本身存在这条系统属性里，由管理员在实例上填），
+# 写法是 KEY_PROPERTY = 'x_2336017_leave.anthropic_api_key'，会被 generic-api-key 规则判成密钥。那是属性名，不是密钥。
+# 两个条件要同时满足：文件是 agent-anthropic.ts，并且这一行是这个写法。
+[[allowlists]]
+description = "agent-anthropic.ts 里存系统属性名字的常量"
+condition = "AND"
+paths = ['''^servicenow/src/server/agent-anthropic\.ts$''']
+regexTarget = "line"
+regexes = ['''const KEY_PROPERTY = 'x_2336017_leave\.anthropic_api_key'$''']

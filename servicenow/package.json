@@ -10,7 +10,9 @@
         "build": "now-sdk build",
         "deploy": "now-sdk install",
         "transform": "now-sdk transform",
-        "types": "now-sdk dependencies"
+        "types": "now-sdk dependencies",
+        "test": "node --test src/server/*.test.ts",
+        "agent:ids": "node scripts/agent-ids.cjs"
     },
     "devDependencies": {
         "@servicenow/sdk": "4.14.3",

@@ -5,9 +5,25 @@ declare global {
         namespace Internal {
             interface Keys extends KeysRegistry {
                 explicit: {
+                    'agent-anthropic-api-key': {
+                        table: 'sys_properties'
+                        id: '434639bf946742609138197686b2c9cc'
+                    }
                     bom_json: {
                         table: 'sys_module'
                         id: '1a22c37427cf43ffb8dc07cab6b81ed1'
+                    }
+                    'deep-chat-dependency': {
+                        table: 'sp_dependency'
+                        id: 'db3826252fac40dfa4b6315a341aacc1'
+                    }
+                    'deep-chat-js-include': {
+                        table: 'sp_js_include'
+                        id: '8f5f565d75484222a715234bbc4c4cb8'
+                    }
+                    'deep-chat-ui-script': {
+                        table: 'sys_ui_script'
+                        id: '1494ff29335b47c5ba4c1b993b8aea8d'
                     }
                     'hr-leave-approval-group': {
                         table: 'sys_user_group'
@@ -16,6 +32,14 @@ declare global {
                     'hr-leave-approval-group-member-rebekah': {
                         table: 'sys_user_grmember'
                         id: '46e9a9908b6b442999f2021c165ed37e'
+                    }
+                    'leave-agent-api': {
+                        table: 'sys_script_include'
+                        id: '45b38fe884ad4d48a8703b213cfb5c50'
+                    }
+                    'leave-agent-purge': {
+                        table: 'sysauto_script'
+                        id: '71baee2b7d774991809ca6ad4ca13d91'
                     }
                     'leave-approval-flow': {
                         table: 'sys_hub_flow'
@@ -73,6 +97,10 @@ declare global {
                         table: 'sys_hub_action_instance_v2'
                         id: 'f6c7386732d4402ca2393dc20aacec84'
                     }
+                    'leave-menu-agent': {
+                        table: 'sp_rectangle_menu_item'
+                        id: 'c87dc11ba6d8476c8bd76057cdb36695'
+                    }
                     'leave-menu-approvals': {
                         table: 'sp_rectangle_menu_item'
                         id: '7409777d4d20499985b9b2c2a08b3c0a'
@@ -84,6 +112,22 @@ declare global {
                     'leave-menu-requests': {
                         table: 'sp_rectangle_menu_item'
                         id: 'da693ee1cbcb4988998d65293dd45a26'
+                    }
+                    'leave-page-agent-column': {
+                        table: 'sp_column'
+                        id: '45f81dab9dae4636a7934392c4954cb7'
+                    }
+                    'leave-page-agent-container': {
+                        table: 'sp_container'
+                        id: '46fa3a661dfb4a51aeae0100bf4b0df5'
+                    }
+                    'leave-page-agent-instance': {
+                        table: 'sp_instance'
+                        id: 'b281254ecb4740c282f1bec8c0eb71be'
+                    }
+                    'leave-page-agent-row': {
+                        table: 'sp_row'
+                        id: 'a9dd595679d04b249dc85cc4ebdf4460'
                     }
                     'leave-page-approvals-column': {
                         table: 'sp_column'
@@ -238,6 +282,10 @@ declare global {
                         table: 'sys_security_acl'
                         id: 'b0e3a4b5bad040a7a99ede72d782345b'
                     }
+                    'leave-widget-agent': {
+                        table: 'sp_widget'
+                        id: '5f7e6b84bcc04464bff8ad1761ef2bff'
+                    }
                     'leave-widget-approvals': {
                         table: 'sp_widget'
                         id: '486cafcf5bbe44a79a63fa943a509ad2'
@@ -257,6 +305,26 @@ declare global {
                     package_json: {
                         table: 'sys_module'
                         id: '930eed541375442fae4e2e530c58dc80'
+                    }
+                    'src_server_agent-anthropic_ts': {
+                        table: 'sys_module'
+                        id: '9af99c1e3c0343348448b574df69dfae'
+                    }
+                    'src_server_agent-chat_ts': {
+                        table: 'sys_module'
+                        id: '7115ee24ecbe400dbd4b25a96514bed6'
+                    }
+                    'src_server_agent-ids_ts': {
+                        table: 'sys_module'
+                        id: 'd162f9839a404d2d8a23117c65b39ab0'
+                    }
+                    'src_server_agent-tools_ts': {
+                        table: 'sys_module'
+                        id: 'f83571890e8549d3ab90d4f0a1b7be9d'
+                    }
+                    'src_server_agent-transcript_ts': {
+                        table: 'sys_module'
+                        id: '5fbf9fc516bb4d208bff526f8595376e'
                     }
                     'src_server_approver-routing_ts': {
                         table: 'sys_module'
@@ -2910,6 +2978,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'm2m_sp_dependency_js_include'
+                        id: '29ee81a348014964b750e06d5091b142'
+                        key: {
+                            sp_js_include: '8f5f565d75484222a715234bbc4c4cb8'
+                            sp_dependency: 'db3826252fac40dfa4b6315a341aacc1'
+                        }
+                    },
+                    {
                         table: 'sys_element_mapping'
                         id: '2a44a4c0da614a85b1abe98b9094618a'
                         key: {
@@ -3264,6 +3340,14 @@ declare global {
                         key: {
                             document_key: '3cbdbaa614ff4915b2ffe37aa6fb0e20'
                             variable: '6f69fc4aff6433008d3f5d9ad53bf18c'
+                        }
+                    },
+                    {
+                        table: 'm2m_sp_widget_dependency'
+                        id: '32dc0dbb3d354a5a979364c9838c39c6'
+                        key: {
+                            sp_widget: '5f7e6b84bcc04464bff8ad1761ef2bff'
+                            sp_dependency: 'db3826252fac40dfa4b6315a341aacc1'
                         }
                     },
                     {
@@ -5724,6 +5808,13 @@ declare global {
                         key: {
                             document_key: '7eaba7a0dbd14c07803a63f7a0874e7b'
                             variable: '6aad5a575360220002c6435723dc34b0'
+                        }
+                    },
+                    {
+                        table: 'sp_page'
+                        id: '77d50862e2a84d6da86b05848d656672'
+                        key: {
+                            id: 'x_2336017_leave_agent'
                         }
                     },
                     {

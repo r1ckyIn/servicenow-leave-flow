@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "origin": {
+    "base_url": "https://api.anthropic.com",
+    "organization_id": "26dcb528-e49e-4079-9489-eb2cc14ea9b1",
+    "workspace_id": "wrkspc_015TZn9voeYdbA6zAmgAscST"
+  },
+  "resources": {
+    "./agents/leave-agent.md": {
+      "kind": "agent",
+      "id": "agent_01N1Hbwvnt5VoZBHw2VYjF38",
+      "version": "1",
+      "hash": "b0b9a2c6ed5f2feec0a13bbbda722234",
+      "remote_hash": "2967bc40940c1b9fe240c804886f6675",
+      "stamp": "1"
+    },
+    "./environments/leave-agent-env.yaml": {
+      "kind": "environment",
+      "id": "env_01F7PyTpuwQMgpFTs8G61aHR",
+      "hash": "b4c77e341143de310ee61c696f9f071e",
+      "remote_hash": "1328785305c5ce496a9bd22ed8cd0353",
+      "stamp": "2026-12-06T15:14:35.763045Z"
+    }
+  }
+}
