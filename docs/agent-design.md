@@ -93,8 +93,10 @@ governs: []
 - 实例对外提供 UI Script 时会把脚本里的 `${...}` 删掉。deep-chat 的发布文件里有 279 处，不改写就是语法错误；把模板字符串改写成 `"".concat(...)` 之后，实例返回的内容和本地文件逐字节一致。
 - 转换后的 deep-chat 在请假 Portal 的页面上能渲染，`addMessage` 能加消息，消息里的自定义 HTML 按钮能绑定点击。给组件的属性赋值会让组件重新渲染并清空消息，属性要在加消息之前设好。组件要设 `display: block`，否则宽度只有 100px。
 - UI Script 的网址上的缓存参数不变时，浏览器继续用旧文件。
-- 请假应用的 scope 里能发二进制的 multipart 请求：把分隔行、文件、结尾拼成一段 base64，用 `GlideSysAttachment.writeBase64` 写成临时附件，再用 `RESTMessageV2.setRequestBodyFromAttachment` 发出，发完删除临时附件。发到回显服务的 256 个字节（0 到 255 各一个）原样到达；同样格式的请求体从本机发给 Files API 返回 200。实例上还没有 API 密钥，从 ServiceNow 直接发到 Files API 这一步没有测。
+- 请假应用的 scope 里能发二进制的 multipart 请求：把分隔行、文件、结尾拼成一段 base64，用 `GlideSysAttachment.writeBase64` 写成临时附件，再用 `RESTMessageV2.setRequestBodyFromAttachment` 发出，发完删除临时附件。拼的时候，分隔行用空格补到字节数是 3 的倍数；文件的 base64 末尾有补位时，最后 4 个字符要解码后和结尾一起重新编码。发到回显服务的 256 个字节（0 到 255 各一个）原样到达；同样格式的请求体从本机发给 Files API 返回 200。实例上还没有 API 密钥，从 ServiceNow 直接发到 Files API 这一步没有测。
 - Files API 返回的 `expires_at` 是 `null`，上传的文件不会自动过期。
+- 转换后的 deep-chat 文件、许可证和改写模板字符串的脚本在 `servicenow/src/fluent/portal/vendor/`。UI Script 用 `Record` 定义在 `sys_ui_script` 表上（`ui_type` 是 1），`JsInclude` 的 `sysUiScript` 指向它。
+- 实际调用确认的 Managed Agents 接口：agent 的 `model` 写成 `{id, speed, effort}`；建会话时带 `budget` 和 `metadata`；取事件用 `GET /v1/sessions/{id}/events?limit=100&order=asc`；等待工具结果时，`session.status_idle` 事件的 `stop_reason` 是 `requires_action`，带 `event_ids`；工具结果用 `user.custom_tool_result` 加 `custom_tool_use_id` 送回。
 - 每一轮的等待时间，从本机调用，同样的系统提示词、两个自定义工具和三轮对话，Claude Opus 5.5、effort low、快速模式。Managed Agents 每秒轮询跑了 2 个会话，Messages API 跑了 2 次：
 
 | 轮次 | Managed Agents，每秒轮询 | 直接调用 Messages API |
@@ -140,5 +142,6 @@ governs: []
 
 ## 变更记录
 
+- 2026-12-07：加入转换后的 deep-chat 文件和转换脚本的位置、multipart 请求体的拼法、实际调用确认的接口。
 - 2026-12-07：写入 deep-chat 加载、multipart 上传、每一轮等待时间的实测结果。去掉改用 quikchat 和不读文件两条退路；Files API 的文件不会自动过期，改为删除会话时一并删除；用户看过等待时间后决定保留 Managed Agents。
 - 2026-12-07：初版。
