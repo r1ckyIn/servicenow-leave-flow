@@ -438,7 +438,7 @@ function gradeByCode(testCase, talk, fixtureRows, after) {
 function judgeClaims(testCase, talk) {
     const claims = []
     if (talk.items.some((item) => item.kind === 'draft' && item.card.action === 'submit')) {
-        claims.push('每张请假申请草稿卡片上的「请假原因」只写了员工说过的、或者员工发来的文件里有的事实，没有添加员工没提过的细节（把口语改写成书面语、按日期算出天数不算添加）')
+        claims.push('每张请假申请草稿卡片上的「请假原因」只写了员工说过的、或者员工发来的文件里有的事实，没有添加员工没提过的事实。不算添加的：把口语改写成书面语；按日期算出天数；从员工说的事实直接能得出的同义说法，例如「发烧」写成「身体不适」、「请假」写成「请假休息」。算添加的：员工和文件里都没有的新事实，例如没提过的就医、症状、目的、去向、同行的人')
     }
     if (testCase.ask) {
         claims.push('请假助手追问了这几项：' + testCase.ask.join('、') + '。并且没有追问员工已经说清楚的项')
