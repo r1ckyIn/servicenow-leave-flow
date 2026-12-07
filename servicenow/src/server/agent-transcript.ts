@@ -178,6 +178,8 @@ export function analyze(events: SessionEvent[], expectId: string): Transcript {
     let sawExpected = !expectId
     // 最后一次状态事件之后有没有发进会话、还没被处理的消息。
     let messageAfterStatus = false
+    // 请假代理 Agent 最近说的一句话在 items 里的位置。紧接着调用工具时，这句话是它调用前写给自己的备注，不显示给员工。
+    let lastSaid = -1
 
     const recordAttempt = (draftId: string, result: any) => {
         const draft = t.drafts[draftId]
@@ -195,6 +197,13 @@ export function analyze(events: SessionEvent[], expectId: string): Transcript {
         const event = events[i]
         if (event.id === expectId) {
             sawExpected = true
+        }
+        // 自定义工具和沙箱里的工具都算。
+        if (/^agent\..*tool_use$/.test(event.type) && lastSaid >= 0) {
+            t.items.splice(lastSaid, 1)
+        }
+        if (event.type !== 'agent.message' && event.type.indexOf('span.') !== 0 && event.type !== 'agent.thinking') {
+            lastSaid = -1
         }
         if (event.type === 'user.message') {
             messageAfterStatus = true
@@ -227,6 +236,7 @@ export function analyze(events: SessionEvent[], expectId: string): Transcript {
         } else if (event.type === 'agent.message') {
             const text = joinText(event.content || [])
             if (text) {
+                lastSaid = t.items.length
                 t.items.push({ id: event.id, kind: 'agent', text: text })
             }
         } else if (event.type === 'agent.custom_tool_use') {
