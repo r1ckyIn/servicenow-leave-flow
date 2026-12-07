@@ -20,7 +20,8 @@ const BUDGET_CENTS = '200'
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
 const DOCUMENT_TYPES = ['application/pdf', 'text/plain']
 const SESSION_CACHE = 'x_2336017_leave.agent_sessions'
-const UNAVAILABLE = '请假助手暂时不可用。'
+// 请假助手用不了时不给具体原因。原因留空，页面就显示那句固定的话和表单的链接。
+const UNAVAILABLE = ''
 
 export interface ChatResult {
     ok: boolean
