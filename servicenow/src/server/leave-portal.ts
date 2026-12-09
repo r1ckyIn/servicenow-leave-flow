@@ -83,13 +83,12 @@ function myPendingApprovals(limit: number): GlideRecord {
 
 /** 等待当前用户审批的请假申请有几条。页头上的角标用这个数，不受列表条数上限的影响。 */
 export function countMyPendingApprovals(): number {
-    const count = new GlideAggregate('sysapproval_approver')
-    count.addQuery('approver', '=', gs.getUserID())
-    count.addQuery('state', '=', 'requested')
-    count.addQuery('source_table', '=', TABLE)
-    count.addAggregate('COUNT', 'sys_id')
-    count.query()
-    return count.next() ? Number(count.getAggregate('COUNT', 'sys_id')) : 0
+    const pending = new GlideRecord('sysapproval_approver')
+    pending.addQuery('approver', gs.getUserID())
+    pending.addQuery('state', 'requested')
+    pending.addQuery('source_table', TABLE)
+    pending.query()
+    return pending.getRowCount()
 }
 
 /**

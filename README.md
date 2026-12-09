@@ -53,7 +53,7 @@
 
 ## 测试
 
-`servicenow/src/fluent/tests/` 里是 28 个 ATF（Automated Test Framework）测试，随应用一起部署，分成两个测试套件。「请假申请」有 25 个，覆盖审批人的确定规则、HR 请假审批组、提交时的校验、修改和撤回的规则、查询范围、审批流程、请假 Portal 的服务器一侧。「请假申请页面」有 3 个，在浏览器里操作请假 Portal 的页面。每个测试自己建测试用户，结束后 ATF 把测试数据回滚。
+`servicenow/src/fluent/tests/` 里是 29 个 ATF（Automated Test Framework）测试，随应用一起部署，分成两个测试套件。「请假申请」有 26 个，覆盖审批人的确定规则、HR 请假审批组、提交时的校验、修改和撤回的规则、查询范围、审批流程、请假 Portal 的服务器一侧。「请假申请页面」有 3 个，在浏览器里操作请假 Portal 的页面。每个测试自己建测试用户，结束后 ATF 把测试数据回滚。
 
 在 `servicenow/` 目录运行：
 
