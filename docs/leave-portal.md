@@ -1,6 +1,6 @@
 ---
 type: 决策
-date: 2026-12-07
+date: 2026-12-10
 status: 现行
 summary: 请假申请的页面放在请假 Portal（/leave）上，自己写 widget 改功能，外观沿用自带 Service Portal 的主题和页头
 governs: [servicenow/src/fluent/portal/**, servicenow/src/server/leave-portal.ts]
@@ -44,6 +44,7 @@ governs: [servicenow/src/fluent/portal/**, servicenow/src/server/leave-portal.ts
 | 表单 | 提交期间按钮和表单禁用 | 连点两次是重复提交的来源之一 |
 | 表单 | 服务器端校验拒绝提交时，原因列在表单上方，填过的内容保留 | 自带页面上这种提示停留时间短，还可能跳到找不到记录的页面 |
 | 表单 | 附件框只有一句「选择文件，或拖到这里」，不支持粘贴上传 | 用户决定 |
+| 表单 | 表单居中：中等及以上屏幕占 8/12 列、左右留白相等；窄屏占满宽度 | 用户决定。自带的表单页靠左，右边空着一块 |
 | 列表 | 只列本人的请假申请，从新到旧，不按状态筛选 | 用户决定 |
 | 详情 | 四种状态用四种颜色的标签，不加审批进度条 | 自带页面四种状态是同一种灰色标签 |
 | 详情 | 活动记录不显示 ServiceNow 自动写的英文句子，由页面根据请假申请和审批记录生成中文条目；请假应用自己写的中文记录照常显示 | 自带的句子是英文，并且在 Impersonate User 状态下审批时会写成管理员的名字 |
@@ -95,6 +96,7 @@ governs: [servicenow/src/fluent/portal/**, servicenow/src/server/leave-portal.ts
 
 ## 变更记录
 
+- 2026-12-10：提交请假申请页面居中，表单列宽不变，左边用 Bootstrap 3 的 offset 留白（见表单一行）。用户决定。
 - 2026-12-07：加入第五个页面「请假助手」，widget 里嵌第三方的聊天组件 deep-chat，见[请假代理 Agent 的设计](agent-design.md)。
 - 2026-12-06：在请假 Portal 上隐藏自带页头的「Tours」；写明沿用自带页头后仍然是英文的地方。
 - 2026-12-06：初版。

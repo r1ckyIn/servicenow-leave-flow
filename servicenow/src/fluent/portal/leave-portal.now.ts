@@ -120,6 +120,9 @@ export const leaveFormPage = SPPage({
                             $id: Now.ID['leave-page-form-column'],
                             size: 8,
                             sizeXs: 12,
+                            // 表单居中：md 及以上占 8 列，左边用 Bootstrap 3 的 offset 留 2 列，右边剩下的 2 列自然留白。
+                            // 窄屏（sizeXs 为 12）不加 offset，占满宽度。SDK 的 SPPage 列没有 offset 字段，只能用 cssClass。
+                            cssClass: 'col-md-offset-2',
                             order: 100,
                             instances: [{ $id: Now.ID['leave-page-form-instance'], widget: formWidget, order: 100 }],
                         },
