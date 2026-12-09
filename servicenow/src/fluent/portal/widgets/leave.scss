@@ -50,10 +50,7 @@
 .leave-activity-who { font-size: 16px; }
 .leave-activity-time { float: right; font-size: 12px; }
 .leave-activity-text { margin-top: 4px; font-size: 13px; white-space: pre-wrap; word-wrap: break-word; }
-// 请假助手占满页头以下的窗口。top 由 agent.client.js 量出页头的底边后设上，不写死页头高度。
-// 固定定位不受外层容器的内边距影响；页面自己不滚动，只有组件里的消息区滚动。
 .leave-agent { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1; display: flex; flex-direction: column; background-color: #ffffff; }
-// deep-chat 是自定义元素，默认不是块级，不设 display 时宽度只有 100px。
 .leave-agent-chat { display: block; flex: 1 1 auto; min-height: 0; width: 100%; }
 .leave-agent-new {
   position: absolute; top: 12px; right: 24px; z-index: 2; border-color: transparent; background-color: transparent; color: #4a5e65;

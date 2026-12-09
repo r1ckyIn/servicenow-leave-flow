@@ -649,6 +649,9 @@ api.controller = function ($scope, $http, $q, $window, $timeout, $rootScope) {
     }
 
     // 聊天区从页头的底边一直到窗口底部。页头的高度不写死：量出聊天区在页面里原本的位置，窗口大小变化时重量。
+    // leave.scss 里请假助手的几条规则（说明写在这里，不写在 leave.scss：中文的「//」注释行会让紧跟的规则在 Service Portal 的 SCSS 编译里丢失）：
+    // .leave-agent 固定定位、占满窗口，不受外层容器内边距的影响，top 由这里设；页面自己不滚动，只有组件里的消息区滚动。
+    // .leave-agent-chat 设 display: block：deep-chat 是自定义元素，默认不是块级，不设时宽度只有 100px。
     function fit() {
         var box = $window.document.getElementById('leave-agent')
         if (box) {
