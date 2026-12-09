@@ -1,4 +1,4 @@
-api.controller = function ($http, $q, $window, $timeout) {
+api.controller = function ($scope, $http, $q, $window, $timeout, $rootScope) {
     var c = this
     var chat = null
     // 浏览器只记会话编号。对话记录在 Anthropic 的会话里，去别的页面再回来时从那里取回。
@@ -11,6 +11,77 @@ api.controller = function ($http, $q, $window, $timeout) {
     var IMAGE_MAX_SIDE = 2576
     var UNAVAILABLE = '请假助手暂时不可用，请改用<a href="?id=x_2336017_leave_form">表单</a>提交。'
     var BUTTON_LABELS = { active: '确认', done: '已确认', failed: '没有成功', superseded: '已失效' }
+    // 请假 Portal 的主题色（按钮用的那一个）和边框、次要文字的颜色，和 leave.scss 一致。
+    var BRAND = '#00566e'
+    var BORDER = '#d7e1e5'
+    var MUTED = '#4a5e65'
+    // 消息栏和输入框的宽度：最宽 800px，窗口更窄时两边各留 16px。
+    var COLUMN = 'min(800px, calc(100% - 32px))'
+    var GUTTER = 'calc((100% - ' + COLUMN + ') / 2)'
+    // 注入组件内部的样式。组件的元素在 Shadow DOM 里，页面的样式进不去。
+    // 不用模板字符串：Service Portal 会把 widget 脚本里的「$」加花括号当成翻译宏删掉。
+    var STYLE = [
+        // 消息区占满宽度（滚动条在窗口右边），内容居中成一栏；顶部留出「新对话」按钮的位置。
+        '#messages { padding: 56px ' + GUTTER + ' 24px; box-sizing: border-box; }',
+        '.inner-message-container { width: 100%; }',
+        // 新消息从下方轻轻弹入。
+        '.outer-message-container { animation: leave-pop 200ms ease-out; }',
+        // 助手一侧：头像占左边一列，名字在气泡上方。
+        '.inner-message-container:has(.ai-message-text) { display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 10px; }',
+        '.inner-message-container:has(.ai-message-text) > .avatar-container { grid-column: 1; grid-row: 1 / span 2; align-self: start; margin: 0; }',
+        '.inner-message-container:has(.ai-message-text) > .name { grid-column: 2; grid-row: 1; margin: 20px 0 4px; font-size: 13px; color: ' + MUTED + '; }',
+        '.inner-message-container:has(.ai-message-text) > .message-bubble { grid-column: 2; grid-row: 2; }',
+        '.deep-chat-top-message > .inner-message-container:has(.ai-message-text) > .message-bubble { margin-top: 0; }',
+        // 同一方连着发的几条算一组，头像和名字只放在一组的第一条旁边（deep-chat 自己是放在最后一条，用 !important 盖掉它写在元素上的样式）。
+        '.message-bubble { margin-top: 4px; }',
+        '.deep-chat-top-message .message-bubble { margin-top: 20px; }',
+        '.avatar-container, .name { visibility: visible !important; }',
+        '.outer-message-container:not(.deep-chat-top-message) .avatar-container { visibility: hidden !important; }',
+        '.outer-message-container:not(.deep-chat-top-message) .name { display: none; }',
+        '.avatar-container { margin-top: 20px; }',
+        '.outer-message-container:not(.deep-chat-top-message) .avatar-container { margin-top: 0; }',
+        '.end-item-position { margin-inline-start: 10px; }',
+        '.avatar { padding: 0; width: 32px; height: 32px; border-radius: 50%; }',
+        // 卡片自己有边框和底色，外面的气泡去掉。
+        '.message-bubble:has(.leave-card) { padding: 0 !important; background-color: transparent !important; }',
+        '.message-bubble a { color: ' + BRAND + '; text-decoration: underline; }',
+        // 员工发出的图片显示成缩略图。
+        '.image-message { background-color: transparent; }',
+        '.image-message img { width: auto; height: auto; max-width: 220px; max-height: 220px; object-fit: contain; border-radius: 14px; }',
+        // 「正在输入」：三个跳动的圆点。
+        '.leave-typing { display: flex; align-items: center; gap: 5px; height: 22px; padding: 0 4px; }',
+        '.leave-typing span { width: 7px; height: 7px; border-radius: 50%; background-color: #8a9ca2; animation: leave-bounce 1.2s infinite ease-in-out; }',
+        '.leave-typing span:nth-child(2) { animation-delay: 0.15s; }',
+        '.leave-typing span:nth-child(3) { animation-delay: 0.3s; }',
+        '@keyframes leave-pop { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }',
+        '@keyframes leave-bounce { 0%, 60%, 100% { transform: translateY(0); opacity: 0.6; } 30% { transform: translateY(-5px); opacity: 1; } }',
+        '@media (prefers-reduced-motion: reduce) { .outer-message-container { animation: none; } .leave-typing span { animation: none; } }',
+        // 空对话的欢迎区。
+        '.intro-panel { top: -40px; }',
+        '.leave-intro { width: ' + COLUMN + '; text-align: center; color: #2e3d43; }',
+        '.leave-intro-avatar { display: inline-block; width: 48px; height: 48px; border-radius: 50%; background-color: #c9d3d6; font-size: 18px; font-weight: 600; line-height: 48px; }',
+        '.leave-intro-title { margin: 14px 0 6px; font-size: 24px; font-weight: 500; }',
+        '.leave-intro-text { margin-bottom: 24px; font-size: 15px; color: ' + MUTED + '; }',
+        '.leave-intro-examples { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; max-width: 640px; margin: 0 auto; }',
+        // 输入框：固定在底部，和消息栏同宽，回形针和发送按钮在框里。
+        '#input { padding-bottom: 8px; }',
+        '#text-input-container { width: ' + COLUMN + '; margin: 4px 0 16px; border: 1px solid ' + BORDER + '; border-radius: 26px; box-shadow: 0 2px 10px rgba(56, 56, 56, 0.08); }',
+        '#text-input-container:focus-within { border-color: ' + BRAND + '; }',
+        '#text-input { padding: 14px 56px 14px 56px !important; line-height: 1.5; }',
+        '.inside-start { inset-inline-start: calc(' + GUTTER + ' + 10px); inset-block-end: 28px; }',
+        '.inside-end { inset-inline-end: calc(' + GUTTER + ' + 10px); inset-block-end: 24px; }',
+        // 已放进来、还没发出的文件列在输入框上方，沿用组件自己的缩略图和文件名，只调尺寸。
+        '#file-attachment-container { width: ' + COLUMN + '; left: ' + GUTTER + '; top: -60px; height: 64px; padding: 8px 12px 0; box-sizing: border-box; border-radius: 14px; background-color: #f3f8f9; }',
+        '.file-attachment { width: 44px; height: 44px; margin: 0 12px 0 0; }',
+        '.file-attachment:has(.border-bound-attachment) { width: 160px; background-color: #ffffff; }',
+        '.border-bound-attachment { border-color: ' + BORDER + '; border-radius: 8px; }',
+        '.any-file-attachment-text { padding: 0 8px; font-size: 13px; }',
+        '.image-attachment { border-radius: 8px; }',
+        // 等回复时发送按钮里是三个静止的白点。
+        '.loading-submit-button { inset-block-end: 0; inset-inline-start: calc(-9990px - 0.4em); background-color: #ffffff; color: #ffffff; animation: none;' +
+            ' box-shadow: 9990px 0 #ffffff, calc(9990px + 0.44em) 0 0 0 #ffffff, calc(9990px + 0.8em) 0 0 0 #ffffff; }',
+        '#drag-and-drop { border-color: ' + BRAND + '; background-color: rgba(0, 86, 110, 0.08); border-radius: 14px; }',
+    ].join('\n')
 
     c.busy = false
     var sessionId = ''
@@ -51,6 +122,33 @@ api.controller = function ($http, $q, $window, $timeout) {
         })
     }
 
+    // 圆形的文字头像，画成 SVG 图片：deep-chat 的头像只收图片地址。颜色和字重同详情页活动记录里的头像。
+    function avatarSrc(text) {
+        var svg =
+            '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">' +
+            '<circle cx="32" cy="32" r="32" fill="#c9d3d6"/>' +
+            '<text x="32" y="33" text-anchor="middle" dominant-baseline="central" font-family="Helvetica Neue, Arial, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#2e3d43">' +
+            escapeHtml(text) +
+            '</text></svg>'
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
+    }
+
+    // 头像里的字：人名取每个词的首字母，和详情页的写法一致。
+    function initials(name) {
+        return String(name || '')
+            .split(' ')
+            .map(function (word) {
+                return word.charAt(0)
+            })
+            .join('')
+            .slice(0, 2)
+    }
+
+    function userName() {
+        var user = $rootScope.user || {}
+        return user.name || [user.first_name, user.last_name].join(' ').trim()
+    }
+
     function escapeHtml(text) {
         return String(text == null ? '' : text)
             .replace(/&/g, '&amp;')
@@ -59,15 +157,15 @@ api.controller = function ($http, $q, $window, $timeout) {
             .replace(/"/g, '&quot;')
     }
 
-    // 草稿卡片。deep-chat 的消息在 Shadow DOM 里，页面的样式进不去，所以样式写在元素上。
+    // 草稿卡片：白底、细边框、圆角，外面的气泡由 STYLE 去掉。deep-chat 的消息在 Shadow DOM 里，页面的样式进不去，所以样式写在元素上。
     function cardHtml(item) {
         var card = item.card
         var rows = []
         function row(label, value) {
             rows.push(
-                '<tr><td style="padding:3px 16px 3px 0;color:#4a5e65;white-space:nowrap;vertical-align:top">' +
+                '<tr><td style="padding:4px 16px 4px 0;color:' + MUTED + ';white-space:nowrap;vertical-align:top">' +
                     label +
-                    '</td><td style="padding:3px 0;white-space:pre-wrap;word-break:break-word">' +
+                    '</td><td style="padding:4px 0;white-space:pre-wrap;word-break:break-word">' +
                     escapeHtml(value) +
                     '</td></tr>'
             )
@@ -92,11 +190,15 @@ api.controller = function ($http, $q, $window, $timeout) {
             row('状态', card.status_label)
         }
         return (
-            '<div style="min-width:260px">' +
-            '<div style="font-weight:600;margin-bottom:6px">' +
+            '<div class="leave-card" style="min-width:280px;padding:14px 18px 16px;border:1px solid ' +
+            BORDER +
+            ';border-radius:14px;background-color:#ffffff;box-shadow:0 1px 4px rgba(56,56,56,0.08)">' +
+            '<div style="font-weight:600;font-size:15px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid ' +
+            BORDER +
+            '">' +
             (card.action === 'submit' ? '请假申请草稿' : '撤回请假申请') +
             '</div>' +
-            '<table style="border-collapse:collapse;font-size:14px">' +
+            '<table style="border-collapse:collapse;font-size:14px;color:#2e3d43">' +
             rows.join('') +
             '</table>' +
             '<button type="button" class="leave-confirm" data-draft="' +
@@ -427,15 +529,70 @@ api.controller = function ($http, $q, $window, $timeout) {
 
     // deep-chat 的属性要在加消息之前一次设好：给属性赋值会让组件重新渲染并清空消息。
     function configure(items) {
+        // 先设注入的样式：组件只在第一次渲染时用它。
+        chat.auxiliaryStyle = STYLE
         chat.history = items.map(toMessage)
-        chat.introMessage = { text: '你好，我是请假助手。直接告诉我要请哪天的假、什么原因，或者问我你的请假申请到哪一步了。' }
-        chat.textInput = { placeholder: { text: '例如：明天发烧，请一天病假' }, styles: { container: { width: '85%' }, text: { fontSize: '14px', padding: '8px 10px' } } }
-        chat.mixedFiles = { files: { maxNumberOfFiles: 10 } }
+        chat.textInput = {
+            placeholder: { text: '例如：明天发烧，请一天病假', style: { color: '#8a9ca2' } },
+            styles: { container: {}, text: { fontSize: '15px' } },
+        }
+        chat.mixedFiles = {
+            files: { maxNumberOfFiles: 10 },
+            button: {
+                position: 'inside-start',
+                styles: { container: { default: { borderRadius: '50%', padding: '4px' }, hover: { backgroundColor: '#eef3f5' } } },
+            },
+        }
         chat.dragAndDrop = true
-        // 组件自己有默认的宽高和按根字号算的字号，这里改成占满面板、和页面一样的 14px。
-        chat.chatStyle = { width: '100%', height: '560px', border: '1px solid #d7e1e5', borderRadius: '4px', fontSize: '14px' }
-        chat.messageStyles = { default: { shared: { bubble: { maxWidth: '80%' } } } }
+        chat.submitButtonStyles = {
+            position: 'inside-end',
+            submit: {
+                container: {
+                    default: { width: '34px', height: '34px', padding: '0', borderRadius: '50%', backgroundColor: BRAND, display: 'flex', alignItems: 'center', justifyContent: 'center' },
+                    hover: { backgroundColor: '#003f51' },
+                },
+                svg: { styles: { default: { width: '18px', height: '18px', filter: 'brightness(0) invert(1)' } } },
+            },
+            loading: { container: { default: { backgroundColor: '#8a9ca2' } } },
+            disabled: { container: { default: { backgroundColor: '#c9d3d6', cursor: 'default' } } },
+        }
+        // 组件自己有默认的宽高和按根字号算的字号，这里改成占满外层、正文 15px。
+        chat.chatStyle = { width: '100%', height: '100%', border: 'none', backgroundColor: '#ffffff', fontSize: '15px' }
+        chat.avatars = { ai: { src: avatarSrc('假') }, user: { src: avatarSrc(initials(userName())) } }
+        chat.names = { ai: { text: '请假助手' }, user: { style: { display: 'none' } } }
+        var bubble = { maxWidth: '78%', padding: '10px 14px', borderRadius: '18px', lineHeight: '1.55' }
+        chat.messageStyles = {
+            default: {
+                shared: { bubble: bubble },
+                user: { bubble: { backgroundColor: BRAND, color: '#ffffff', borderBottomRightRadius: '6px' } },
+                ai: { bubble: { backgroundColor: '#eef3f5', color: '#1f2d33', borderTopLeftRadius: '6px' } },
+            },
+            image: { user: { bubble: { padding: '0', backgroundColor: 'transparent' } } },
+            loading: {
+                message: {
+                    html: '<div class="leave-typing"><span></span><span></span><span></span></div>',
+                    styles: { bubble: { padding: '10px 14px', borderRadius: '18px', borderTopLeftRadius: '6px', backgroundColor: '#eef3f5' } },
+                },
+            },
+        }
         chat.htmlClassUtilities = {
+            // 欢迎区的示例句。点一下由 deep-chat 把按钮上的字作为员工的消息发出去。
+            'deep-chat-suggestion-button': {
+                styles: {
+                    default: {
+                        padding: '12px 16px',
+                        border: '1px solid ' + BORDER,
+                        borderRadius: '14px',
+                        backgroundColor: '#ffffff',
+                        color: '#2e3d43',
+                        fontSize: '14px',
+                        textAlign: 'left',
+                        cursor: 'pointer',
+                        marginTop: '0',
+                    },
+                    hover: { backgroundColor: '#f3f8f9', borderColor: BRAND },
+                },
+            },
             'leave-confirm': {
                 events: {
                     click: function (event) {
@@ -444,8 +601,8 @@ api.controller = function ($http, $q, $window, $timeout) {
                 },
                 styles: {
                     default: {
-                        marginTop: '10px',
-                        padding: '6px 22px',
+                        marginTop: '12px',
+                        padding: '6px 24px',
                         border: '1px solid #00566e',
                         borderRadius: '4px',
                         backgroundColor: '#00566e',
@@ -491,7 +648,23 @@ api.controller = function ($http, $q, $window, $timeout) {
         }
     }
 
+    // 聊天区从页头的底边一直到窗口底部。页头的高度不写死：量出聊天区在页面里原本的位置，窗口大小变化时重量。
+    function fit() {
+        var box = $window.document.getElementById('leave-agent')
+        if (box) {
+            box.style.top = Math.max(0, Math.round(box.parentNode.getBoundingClientRect().top)) + 'px'
+        }
+    }
+    angular.element($window).on('resize', fit)
+    $scope.$on('$destroy', function () {
+        angular.element($window).off('resize', fit)
+    })
+    fit()
+
     $timeout(function () {
+        fit()
+        // 页头的菜单项是后加载的，可能把页头撑高，过一会儿再量一次。
+        $timeout(fit, 1000)
         chat = $window.document.getElementById('leave-agent-chat')
         if (!sessionId) {
             configure([])

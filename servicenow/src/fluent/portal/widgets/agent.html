@@ -1,9 +1,19 @@
-<div class="panel panel-default leave-page">
-  <div class="panel-heading leave-agent-head">
-    <h1 class="panel-title">请假助手</h1>
-    <button type="button" class="btn btn-default btn-sm" ng-click="c.newChat()" ng-disabled="c.busy">新对话</button>
-  </div>
-  <div class="panel-body">
-    <deep-chat id="leave-agent-chat" class="leave-agent-chat"></deep-chat>
+<div class="leave-agent-anchor">
+  <div class="leave-agent" id="leave-agent">
+    <button type="button" class="btn btn-default btn-sm leave-agent-new" ng-click="c.newChat()" ng-disabled="c.busy">新对话</button>
+    <deep-chat id="leave-agent-chat" class="leave-agent-chat">
+      <!-- 空对话时的欢迎区。deep-chat 把它移进组件内部，有消息时隐藏、清空消息后再显示；样式见 agent.client.js 的 STYLE。 -->
+      <div class="leave-intro" style="display: none">
+        <div class="leave-intro-avatar">假</div>
+        <div class="leave-intro-title">你好，我是请假助手</div>
+        <div class="leave-intro-text">直接告诉我要请哪天的假、什么原因，或者问我你的请假申请到哪一步了。</div>
+        <div class="leave-intro-examples">
+          <button type="button" class="deep-chat-suggestion-button">明天发烧，请一天病假</button>
+          <button type="button" class="deep-chat-suggestion-button">下周一到周三休年假，带孩子回老家</button>
+          <button type="button" class="deep-chat-suggestion-button">我的请假申请到哪一步了</button>
+          <button type="button" class="deep-chat-suggestion-button">撤回我最近提交的那条请假</button>
+        </div>
+      </div>
+    </deep-chat>
   </div>
 </div>

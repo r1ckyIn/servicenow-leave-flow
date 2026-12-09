@@ -70,6 +70,7 @@ export const leaveAgentPage = SPPage({
     public: false,
     // 和别的页面一样隐藏自带页头里英文的「Tours」，原因见 leave-portal.now.ts。
     css: '.gtd-dropdown-container { display: none; }',
+    // 聊天区由 widget 自己固定定位、占满页头以下的窗口（见 widgets/leave.scss），容器和列只是放 widget 的位置，列占满一行。
     containers: [
         {
             $id: Now.ID['leave-page-agent-container'],
@@ -82,8 +83,7 @@ export const leaveAgentPage = SPPage({
                     columns: [
                         {
                             $id: Now.ID['leave-page-agent-column'],
-                            size: 8,
-                            sizeXs: 12,
+                            size: 12,
                             order: 100,
                             instances: [{ $id: Now.ID['leave-page-agent-instance'], widget: agentWidget, order: 100 }],
                         },
