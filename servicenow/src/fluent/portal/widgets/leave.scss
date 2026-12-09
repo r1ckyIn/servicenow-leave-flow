@@ -43,6 +43,7 @@
   .leave-reason { white-space: pre-wrap; }
 }
 .leave-decide { border-top: 1px solid #d7e1e5; padding-top: 16px; .btn { min-width: 120px; margin-right: 8px; } textarea { max-width: 640px; } }
+.leave-confirm { margin-top: 16px; padding: 12px 16px; border: 1px solid #d7e1e5; border-radius: 4px; background-color: #f3f8f9; p { margin: 0 0 12px; } .btn { min-width: 120px; margin-right: 8px; } }
 .leave-avatar { display: inline-block; width: 32px; height: 32px; border-radius: 16px; background-color: #c9d3d6; font-size: 11px; font-weight: 600; line-height: 32px; text-align: center; flex: 0 0 32px; }
 .leave-activity { display: flex; align-items: flex-start; margin-top: 14px; }
 .leave-activity-body { flex: 1 1 auto; min-width: 0; margin-left: 8px; padding: 8px 10px 10px; border: 1px solid #d7e1e5; border-radius: 8px; box-shadow: 0 2px 3px rgba(56, 56, 56, 0.12); }
