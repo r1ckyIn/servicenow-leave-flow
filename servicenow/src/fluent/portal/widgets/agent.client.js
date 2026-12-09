@@ -63,6 +63,8 @@ api.controller = function ($scope, $http, $q, $window, $timeout, $rootScope) {
         '.leave-intro-title { margin: 14px 0 6px; font-size: 24px; font-weight: 500; }',
         '.leave-intro-text { margin-bottom: 24px; font-size: 15px; color: ' + MUTED + '; }',
         '.leave-intro-examples { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; max-width: 640px; margin: 0 auto; }',
+        '.leave-example { padding: 12px 16px; border: 1px solid ' + BORDER + '; border-radius: 14px; background-color: #ffffff; color: #2e3d43; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }',
+        '.leave-example:hover, .leave-example:focus { border-color: ' + BRAND + '; background-color: #f3f8f9; outline: none; }',
         // 输入框：固定在底部，和消息栏同宽，回形针和发送按钮在框里。
         '#input { padding-bottom: 8px; }',
         '#text-input-container { width: ' + COLUMN + '; margin: 4px 0 16px; border: 1px solid ' + BORDER + '; border-radius: 26px; box-shadow: 0 2px 10px rgba(56, 56, 56, 0.08); }',
@@ -576,23 +578,6 @@ api.controller = function ($scope, $http, $q, $window, $timeout, $rootScope) {
             },
         }
         chat.htmlClassUtilities = {
-            // 欢迎区的示例句。点一下由 deep-chat 把按钮上的字作为员工的消息发出去。
-            'deep-chat-suggestion-button': {
-                styles: {
-                    default: {
-                        padding: '12px 16px',
-                        border: '1px solid ' + BORDER,
-                        borderRadius: '14px',
-                        backgroundColor: '#ffffff',
-                        color: '#2e3d43',
-                        fontSize: '14px',
-                        textAlign: 'left',
-                        cursor: 'pointer',
-                        marginTop: '0',
-                    },
-                    hover: { backgroundColor: '#f3f8f9', borderColor: BRAND },
-                },
-            },
             'leave-confirm': {
                 events: {
                     click: function (event) {
@@ -616,6 +601,14 @@ api.controller = function ($scope, $http, $q, $window, $timeout, $rootScope) {
         chat.onInput = onInput
         chat.connect = { handler: handler }
         track(items)
+    }
+
+    // 点欢迎区的示例句，和员工自己打这句话再发送一样。点击由 AngularJS 绑定一次（ng-click），不经 deep-chat。
+    c.example = function (event) {
+        if (c.busy || !chat) {
+            return
+        }
+        chat.submitUserMessage({ text: event.currentTarget.textContent.trim() })
     }
 
     c.newChat = function () {
@@ -648,14 +641,33 @@ api.controller = function ($scope, $http, $q, $window, $timeout, $rootScope) {
         }
     }
 
-    // 聊天区从页头的底边一直到窗口底部。页头的高度不写死：量出聊天区在页面里原本的位置，窗口大小变化时重量。
+    // 聊天区从页头的底边一直到窗口底部。页头的高度不写死：每次量，窗口大小变化时重量。
     // leave.scss 里请假助手的几条规则（说明写在这里，不写在 leave.scss：中文的「//」注释行会让紧跟的规则在 Service Portal 的 SCSS 编译里丢失）：
     // .leave-agent 固定定位、占满窗口，不受外层容器内边距的影响，top 由这里设；页面自己不滚动，只有组件里的消息区滚动。
     // .leave-agent-chat 设 display: block：deep-chat 是自定义元素，默认不是块级，不设时宽度只有 100px。
+    // 顶边取聊天区上方最近的可见元素（页头）的底边，而不是聊天区原本的位置：页面主体有上内边距，用原本的位置会在页头下面留一条缝。
+    // 从聊天区往外一层层找前面的兄弟元素，第一层找到的就是紧挨在上方的东西；都没有时退回原本的位置。
+    function topEdge(anchor) {
+        var limit = anchor.getBoundingClientRect().top
+        for (var node = anchor; node && node !== $window.document.body; node = node.parentElement) {
+            var edge = -1
+            for (var sibling = node.previousElementSibling; sibling; sibling = sibling.previousElementSibling) {
+                var rect = sibling.getBoundingClientRect()
+                if (rect.height > 2 && rect.bottom <= limit + 1) {
+                    edge = Math.max(edge, rect.bottom)
+                }
+            }
+            if (edge >= 0) {
+                return edge
+            }
+        }
+        return limit
+    }
+
     function fit() {
         var box = $window.document.getElementById('leave-agent')
         if (box) {
-            box.style.top = Math.max(0, Math.round(box.parentNode.getBoundingClientRect().top)) + 'px'
+            box.style.top = Math.max(0, Math.round(topEdge(box.parentNode))) + 'px'
         }
     }
     angular.element($window).on('resize', fit)
