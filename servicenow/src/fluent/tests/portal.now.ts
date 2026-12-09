@@ -156,3 +156,45 @@ export const portalNoBypassTest = Test(
         })
     }
 )
+
+export const portalPendingCountTest = Test(
+    {
+        $id: Now.ID['test-portal-pending-count'],
+        name: 'Portal：页头「待我审批」的角标数量',
+        description:
+            '同一名员工提交两条日期不重叠的请假申请，直属上级调用 LeavePortal：断言待办数量是 2，处理掉一条后是 1。',
+        failOnServerError: true,
+    },
+    (atf) => {
+        const manager = atf.server.createUser({
+            $id: Now.ID['t-portal-pending-count-user-manager'],
+            firstName: 'ATF',
+            lastName: 'Manager',
+            impersonate: false,
+        })
+        atf.server.createUser({
+            $id: Now.ID['t-portal-pending-count-user-employee'],
+            firstName: 'ATF',
+            lastName: 'Employee',
+            fieldValues: { manager: manager.user },
+            impersonate: true,
+        })
+        atf.server.recordInsert({
+            $id: Now.ID['t-portal-pending-count-insert-leave-1'],
+            table: 'x_2336017_leave_request',
+            fieldValues: { leave_type: 'annual', start_date: '2031-03-03', end_date: '2031-03-04', reason: 'ATF 测试' },
+            enforceSecurity: false,
+        })
+        atf.server.recordInsert({
+            $id: Now.ID['t-portal-pending-count-insert-leave-2'],
+            table: 'x_2336017_leave_request',
+            fieldValues: { leave_type: 'annual', start_date: '2031-03-10', end_date: '2031-03-11', reason: 'ATF 测试' },
+            enforceSecurity: false,
+        })
+        atf.server.impersonate({ $id: Now.ID['t-portal-pending-count-as-manager'], user: manager.user })
+        atf.server.runServerSideScript({
+            $id: Now.ID['t-portal-pending-count-script'],
+            script: Now.include('./portal-pending-count.server.js'),
+        })
+    }
+)
