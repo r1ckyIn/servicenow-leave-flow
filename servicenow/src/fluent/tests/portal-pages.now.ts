@@ -41,9 +41,9 @@ export const pageListAndFormTest = Test(
 export const pageWithdrawTest = Test(
     {
         $id: Now.ID['test-page-withdraw'],
-        name: '页面：详情页显示请假申请，点「撤回」后状态变成已撤回',
+        name: '页面：详情页显示请假申请，点「撤回」再点「确认撤回」后状态变成已撤回',
         description:
-            '员工提交一条请假申请后打开 /leave，从列表点进详情页，断言页面显示标题和「待审批」；点「撤回」，断言页面提示「请假申请已撤回。」，并且记录的状态是已撤回。',
+            '员工提交一条请假申请后打开 /leave，从列表点进详情页，断言页面显示标题和「待审批」；点「撤回」，断言确认区域出现、状态标签仍是「待审批」；再点「确认撤回」，断言页面提示「请假申请已撤回。」、状态标签变成「已撤回」，并且记录的状态是已撤回。',
         failOnServerError: true,
     },
     (atf) => {

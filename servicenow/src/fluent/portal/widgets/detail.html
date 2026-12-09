@@ -24,7 +24,13 @@
             </h1>
             <div class="leave-meta"><span>{{c.data.detail.row.number}}</span><span>提交于 {{c.data.detail.row.created}}</span></div>
           </div>
-          <button type="button" class="btn btn-default" ng-if="c.data.detail.can_withdraw" ng-disabled="c.busy" ng-click="c.withdraw()">撤回</button>
+          <button type="button" class="btn btn-default" ng-if="c.data.detail.can_withdraw && !c.withdrawing" ng-disabled="c.busy" ng-click="c.openWithdraw()">撤回</button>
+        </div>
+
+        <div class="leave-confirm" ng-if="c.data.detail.can_withdraw && c.withdrawing">
+          <p id="leave-withdraw-hint">撤回后这条请假申请不再占用日期，这段日期可以重新提交。撤回不能恢复。</p>
+          <button type="button" id="leave-withdraw-confirm" class="btn btn-danger" aria-describedby="leave-withdraw-hint" ng-disabled="c.busy" ng-click="c.withdraw()">确认撤回</button>
+          <button type="button" class="btn btn-default" ng-disabled="c.busy" ng-click="c.withdrawing = false">取消</button>
         </div>
 
         <dl class="leave-fields">

@@ -7,6 +7,7 @@ api.controller = function ($window, $timeout) {
             : { page: 'x_2336017_leave_requests', label: '我的请假申请' }
     c.busy = false
     c.rejecting = false
+    c.withdrawing = false
     c.rejectReason = ''
     // 表单提交成功后留下的一次性提示。读完就清掉，刷新页面不会再出现。
     c.notice = null
@@ -40,6 +41,7 @@ api.controller = function ($window, $timeout) {
             function (response) {
                 c.busy = false
                 c.rejecting = false
+                c.withdrawing = false
                 // 不论成功失败，页面都换成服务器返回的最新内容。
                 c.data.detail = response.data.detail
                 var result = response.data.result
@@ -54,6 +56,16 @@ api.controller = function ($window, $timeout) {
                 c.notice = { error: true, text: '操作没有成功，请刷新页面后重试。' }
             }
         )
+    }
+
+    c.openWithdraw = function () {
+        c.withdrawing = true
+        $timeout(function () {
+            var button = $window.document.getElementById('leave-withdraw-confirm')
+            if (button) {
+                button.focus()
+            }
+        })
     }
 
     c.withdraw = function () {
