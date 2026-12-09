@@ -55,6 +55,7 @@ export function findWithdrawError(current: GlideRecord, from: string): string {
         return ''
     }
     if (from === 'approved') {
+        // 今天按当前登录用户的时区算：用户记录上设了时区用用户的，没设用实例的时区。
         const today = new GlideDateTime().getLocalDate().getByFormat('yyyy-MM-dd')
         const startDate = String(current.getValue('start_date'))
         return startDate > today
