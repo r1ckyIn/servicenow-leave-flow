@@ -5,7 +5,7 @@
   </div>
 
   <form class="panel panel-default" name="leaveForm" novalidate ng-submit="c.submit()">
-    <div class="panel-heading"><h1 class="leave-title">提交请假申请</h1></div>
+    <div class="panel-heading"><h1 class="panel-title">提交请假申请</h1></div>
     <div class="panel-body">
       <div class="form-group" ng-class="{'has-error': c.invalid('type')}">
         <label for="leave-type"><span class="fa fa-asterisk leave-required" aria-hidden="true"></span>请假类型</label>
@@ -46,7 +46,7 @@
       </div>
     </div>
 
-    <div class="leave-section">
+    <div class="leave-section leave-actions">
       <button type="submit" class="btn btn-primary" ng-disabled="c.submitting">{{c.submitting ? '正在提交…' : '提交'}}</button>
       <a class="btn btn-default" href="?id=x_2336017_leave_requests" ng-if="!c.submitting">取消</a>
     </div>

@@ -22,58 +22,61 @@ api.controller = function ($scope, $http, $q, $window, $timeout, $rootScope) {
     // 不用模板字符串：Service Portal 会把 widget 脚本里的「$」加花括号当成翻译宏删掉。
     var STYLE = [
         // 消息区占满宽度（滚动条在窗口右边），内容居中成一栏；顶部留出「新对话」按钮的位置。
-        '#messages { padding: 56px ' + GUTTER + ' 24px; box-sizing: border-box; }',
+        '#messages { padding: 32px ' + GUTTER + ' 24px; box-sizing: border-box; }',
         '.inner-message-container { width: 100%; }',
         // 新消息从下方轻轻弹入。
         '.outer-message-container { animation: leave-pop 200ms ease-out; }',
-        // 助手一侧：头像占左边一列，名字在气泡上方。
-        '.inner-message-container:has(.ai-message-text) { display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 10px; }',
-        '.inner-message-container:has(.ai-message-text) > .avatar-container { grid-column: 1; grid-row: 1 / span 2; align-self: start; margin: 0; }',
-        '.inner-message-container:has(.ai-message-text) > .name { grid-column: 2; grid-row: 1; margin: 20px 0 4px; font-size: 13px; color: ' + MUTED + '; }',
+        // 助手一侧：头像占左边一列，和气泡同一行；名字在气泡正上方，左缘和气泡对齐。
+        '.inner-message-container:has(.ai-message-text) { display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 8px; }',
+        '.inner-message-container:has(.ai-message-text) > .avatar-container { grid-column: 1; grid-row: 2; align-self: start; margin: 4px 0 0; }',
+        '.inner-message-container:has(.ai-message-text) > .name { grid-column: 2; grid-row: 1; margin: 16px 0 4px; font-size: 13px; color: ' + MUTED + '; }',
         '.inner-message-container:has(.ai-message-text) > .message-bubble { grid-column: 2; grid-row: 2; }',
         '.deep-chat-top-message > .inner-message-container:has(.ai-message-text) > .message-bubble { margin-top: 0; }',
         // 同一方连着发的几条算一组，头像和名字只放在一组的第一条旁边（deep-chat 自己是放在最后一条，用 !important 盖掉它写在元素上的样式）。
         '.message-bubble { margin-top: 4px; }',
-        '.deep-chat-top-message .message-bubble { margin-top: 20px; }',
+        '.deep-chat-top-message .message-bubble { margin-top: 16px; }',
         '.avatar-container, .name { visibility: visible !important; }',
         '.outer-message-container:not(.deep-chat-top-message) .avatar-container { visibility: hidden !important; }',
         '.outer-message-container:not(.deep-chat-top-message) .name { display: none; }',
-        '.avatar-container { margin-top: 20px; }',
-        '.outer-message-container:not(.deep-chat-top-message) .avatar-container { margin-top: 0; }',
-        '.end-item-position { margin-inline-start: 10px; }',
+        // 头像 32px，和气泡的第一行垂直居中：气泡内边距 8px、行高 24px，第一行的中线在气泡顶下 20px，头像顶边在气泡顶下 4px。两侧一致。
+        '.avatar-container { margin-top: 4px; }',
+        '.deep-chat-top-message > .inner-message-container:not(:has(.ai-message-text)) > .avatar-container { margin-top: 20px; }',
+        '.end-item-position { margin-inline-start: 8px; }',
         '.avatar { padding: 0; width: 32px; height: 32px; border-radius: 50%; }',
         // 卡片自己有边框和底色，外面的气泡去掉。
         '.message-bubble:has(.leave-card) { padding: 0 !important; background-color: transparent !important; }',
         '.message-bubble a { color: ' + BRAND + '; text-decoration: underline; }',
         // 员工发出的图片显示成缩略图。
         '.image-message { background-color: transparent; }',
-        '.image-message img { width: auto; height: auto; max-width: 220px; max-height: 220px; object-fit: contain; border-radius: 14px; }',
+        '.image-message img { width: auto; height: auto; max-width: 220px; max-height: 220px; object-fit: contain; border-radius: 16px; }',
         // 「正在输入」：三个跳动的圆点。
-        '.leave-typing { display: flex; align-items: center; gap: 5px; height: 22px; padding: 0 4px; }',
-        '.leave-typing span { width: 7px; height: 7px; border-radius: 50%; background-color: #8a9ca2; animation: leave-bounce 1.2s infinite ease-in-out; }',
+        '.leave-typing { display: flex; align-items: center; gap: 4px; height: 24px; padding: 0 4px; }',
+        '.leave-typing span { width: 8px; height: 8px; border-radius: 50%; background-color: #8a9ca2; animation: leave-bounce 1.2s infinite ease-in-out; }',
         '.leave-typing span:nth-child(2) { animation-delay: 0.15s; }',
         '.leave-typing span:nth-child(3) { animation-delay: 0.3s; }',
         '@keyframes leave-pop { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }',
         '@keyframes leave-bounce { 0%, 60%, 100% { transform: translateY(0); opacity: 0.6; } 30% { transform: translateY(-5px); opacity: 1; } }',
         '@media (prefers-reduced-motion: reduce) { .outer-message-container { animation: none; } .leave-typing span { animation: none; } }',
         // 空对话的欢迎区。
-        '.intro-panel { top: -40px; }',
+        '.intro-panel { top: -32px; }',
         '.leave-intro { width: ' + COLUMN + '; text-align: center; color: #2e3d43; }',
         '.leave-intro-avatar { display: inline-block; width: 48px; height: 48px; border-radius: 50%; background: url("' + assistantAvatarSrc() + '") center / cover; }',
-        '.leave-intro-title { margin: 14px 0 6px; font-size: 24px; font-weight: 500; }',
+        '.leave-intro-title { margin: 16px 0 8px; font-size: 24px; font-weight: 500; }',
         '.leave-intro-text { margin-bottom: 24px; font-size: 15px; color: ' + MUTED + '; }',
-        '.leave-intro-examples { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; max-width: 640px; margin: 0 auto; }',
-        '.leave-example { padding: 12px 16px; border: 1px solid ' + BORDER + '; border-radius: 14px; background-color: #ffffff; color: #2e3d43; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }',
+        '.leave-intro-examples { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; max-width: 640px; margin: 0 auto; }',
+        '.leave-example { padding: 12px 16px; border: 1px solid ' + BORDER + '; border-radius: 16px; background-color: #ffffff; color: #2e3d43; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }',
         '.leave-example:hover, .leave-example:focus { border-color: ' + BRAND + '; background-color: #f3f8f9; outline: none; }',
-        // 输入框：固定在底部，和消息栏同宽，回形针和发送按钮在框里。
+        // 输入框：高 52px 的圆角胶囊，和消息栏同宽。回形针和发送按钮都是 36px 的圆，离胶囊的边 8px（上下左右一致），文字离按钮 8px。
+        // 下面 inset 里的 -8px 和 21px 是照预览页里量出来的结果定的：组件把按钮放在比 inset 字面值多 16px（左右）、少 11px（上下）的位置。
         '#input { padding-bottom: 8px; }',
-        '#text-input-container { width: ' + COLUMN + '; margin: 4px 0 16px; border: 1px solid ' + BORDER + '; border-radius: 26px; box-shadow: 0 2px 10px rgba(56, 56, 56, 0.08); }',
+        '#text-input-container { box-sizing: border-box; width: ' + COLUMN + '; margin: 4px 0 16px; border: 1px solid ' + BORDER + '; border-radius: 26px; box-shadow: 0 2px 10px rgba(56, 56, 56, 0.08); }',
         '#text-input-container:focus-within { border-color: ' + BRAND + '; }',
-        '#text-input { padding: 14px 56px 14px 56px !important; line-height: 1.5; }',
-        '.inside-start { inset-inline-start: calc(' + GUTTER + ' + 10px); inset-block-end: 28px; }',
-        '.inside-end { inset-inline-end: calc(' + GUTTER + ' + 10px); inset-block-end: 24px; }',
+        '#text-input { box-sizing: border-box; min-height: 50px; padding: 13px 51px !important; line-height: 24px; }',
+        '.inside-start { inset-inline-start: calc(' + GUTTER + ' - 8px); inset-block-end: 21px; }',
+        '.inside-end { inset-inline-end: calc(' + GUTTER + ' - 8px); inset-block-end: 21px; }',
+        '.inside-start svg { flex: none; margin: 0; position: static !important; transform: none !important; }',
         // 已放进来、还没发出的文件列在输入框上方，沿用组件自己的缩略图和文件名，只调尺寸。
-        '#file-attachment-container { width: ' + COLUMN + '; left: ' + GUTTER + '; top: -60px; height: 64px; padding: 8px 12px 0; box-sizing: border-box; border-radius: 14px; background-color: #f3f8f9; }',
+        '#file-attachment-container { width: ' + COLUMN + '; left: ' + GUTTER + '; top: -68px; height: 64px; padding: 8px 12px 0; box-sizing: border-box; border-radius: 16px; background-color: #f3f8f9; }',
         '.file-attachment { width: 44px; height: 44px; margin: 0 12px 0 0; }',
         '.file-attachment:has(.border-bound-attachment) { width: 160px; background-color: #ffffff; }',
         '.border-bound-attachment { border-color: ' + BORDER + '; border-radius: 8px; }',
@@ -82,7 +85,7 @@ api.controller = function ($scope, $http, $q, $window, $timeout, $rootScope) {
         // 等回复时发送按钮里是三个静止的白点。
         '.loading-submit-button { inset-block-end: 0; inset-inline-start: calc(-9990px - 0.4em); background-color: #ffffff; color: #ffffff; animation: none;' +
             ' box-shadow: 9990px 0 #ffffff, calc(9990px + 0.44em) 0 0 0 #ffffff, calc(9990px + 0.8em) 0 0 0 #ffffff; }',
-        '#drag-and-drop { border-color: ' + BRAND + '; background-color: rgba(0, 86, 110, 0.08); border-radius: 14px; }',
+        '#drag-and-drop { border-color: ' + BRAND + '; background-color: rgba(0, 86, 110, 0.08); border-radius: 16px; }',
     ].join('\n')
 
     c.busy = false
@@ -212,9 +215,9 @@ api.controller = function ($scope, $http, $q, $window, $timeout, $rootScope) {
             row('状态', card.status_label)
         }
         return (
-            '<div class="leave-card" style="min-width:280px;padding:14px 18px 16px;border:1px solid ' +
+            '<div class="leave-card" style="min-width:280px;padding:16px;border:1px solid ' +
             BORDER +
-            ';border-radius:14px;background-color:#ffffff;box-shadow:0 1px 4px rgba(56,56,56,0.08)">' +
+            ';border-radius:16px;background-color:#ffffff;box-shadow:0 1px 4px rgba(56,56,56,0.08)">' +
             '<div style="font-weight:600;font-size:15px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid ' +
             BORDER +
             '">' +
@@ -562,7 +565,10 @@ api.controller = function ($scope, $http, $q, $window, $timeout, $rootScope) {
             files: { maxNumberOfFiles: 10 },
             button: {
                 position: 'inside-start',
-                styles: { container: { default: { borderRadius: '50%', padding: '4px' }, hover: { backgroundColor: '#eef3f5' } } },
+                styles: {
+                    container: { default: { width: '36px', height: '36px', padding: '0', boxSizing: 'border-box', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }, hover: { backgroundColor: '#eef3f5' } },
+                    svg: { styles: { default: { width: '20px', height: '20px' } } },
+                },
             },
         }
         chat.dragAndDrop = true
@@ -570,7 +576,7 @@ api.controller = function ($scope, $http, $q, $window, $timeout, $rootScope) {
             position: 'inside-end',
             submit: {
                 container: {
-                    default: { width: '34px', height: '34px', padding: '0', borderRadius: '50%', backgroundColor: BRAND, display: 'flex', alignItems: 'center', justifyContent: 'center' },
+                    default: { width: '36px', height: '36px', padding: '0', borderRadius: '50%', backgroundColor: BRAND, display: 'flex', alignItems: 'center', justifyContent: 'center' },
                     hover: { backgroundColor: '#003f51' },
                 },
                 svg: { styles: { default: { width: '18px', height: '18px', filter: 'brightness(0) invert(1)' } } },
@@ -582,18 +588,18 @@ api.controller = function ($scope, $http, $q, $window, $timeout, $rootScope) {
         chat.chatStyle = { width: '100%', height: '100%', border: 'none', backgroundColor: '#ffffff', fontSize: '15px' }
         chat.avatars = { ai: { src: assistantAvatarSrc() }, user: { src: avatarSrc(initials(userName())) } }
         chat.names = { ai: { text: '请假助手' }, user: { style: { display: 'none' } } }
-        var bubble = { maxWidth: '78%', padding: '10px 14px', borderRadius: '18px', lineHeight: '1.55' }
+        var bubble = { maxWidth: '78%', padding: '8px 16px', borderRadius: '16px', lineHeight: '24px' }
         chat.messageStyles = {
             default: {
                 shared: { bubble: bubble },
-                user: { bubble: { backgroundColor: BRAND, color: '#ffffff', borderBottomRightRadius: '6px' } },
-                ai: { bubble: { backgroundColor: '#eef3f5', color: '#1f2d33', borderTopLeftRadius: '6px' } },
+                user: { bubble: { backgroundColor: BRAND, color: '#ffffff', borderBottomRightRadius: '4px' } },
+                ai: { bubble: { backgroundColor: '#eef3f5', color: '#1f2d33', borderTopLeftRadius: '4px' } },
             },
             image: { user: { bubble: { padding: '0', backgroundColor: 'transparent' } } },
             loading: {
                 message: {
                     html: '<div class="leave-typing"><span></span><span></span><span></span></div>',
-                    styles: { bubble: { padding: '10px 14px', borderRadius: '18px', borderTopLeftRadius: '6px', backgroundColor: '#eef3f5' } },
+                    styles: { bubble: { padding: '8px 16px', borderRadius: '16px', borderTopLeftRadius: '4px', backgroundColor: '#eef3f5' } },
                 },
             },
         }
@@ -607,7 +613,7 @@ api.controller = function ($scope, $http, $q, $window, $timeout, $rootScope) {
                 styles: {
                     default: {
                         marginTop: '12px',
-                        padding: '6px 24px',
+                        padding: '8px 24px',
                         border: '1px solid #00566e',
                         borderRadius: '4px',
                         backgroundColor: '#00566e',
