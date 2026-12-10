@@ -1,4 +1,5 @@
 import { JsInclude, Property, Record, ScheduledScript, ScriptInclude, SPPage, SPWidget, SPWidgetDependency } from '@servicenow/sdk/core'
+import { portalCss } from './leave-portal.now'
 
 // 请假代理 Agent 的聊天页面「请假助手」，是请假 Portal 的第五个页面。
 // 聊天界面用第三方组件 deep-chat，循环在 Anthropic 的 Managed Agents 里，做法和理由见 docs/agent-design.md。
@@ -68,8 +69,8 @@ export const leaveAgentPage = SPPage({
     pageId: 'x_2336017_leave_agent',
     title: '请假助手',
     public: false,
-    // 和别的页面一样隐藏自带页头里英文的「Tours」，原因见 leave-portal.now.ts。
-    css: '.gtd-dropdown-container { display: none; }',
+    // 和别的页面一样隐藏自带页头里英文的「Tours」、给页头加标志，原因见 leave-portal.now.ts。
+    css: portalCss,
     // 聊天区由 widget 自己固定定位、占满页头以下的窗口（见 widgets/leave.scss），容器和列只是放 widget 的位置，列占满一行。
     containers: [
         {

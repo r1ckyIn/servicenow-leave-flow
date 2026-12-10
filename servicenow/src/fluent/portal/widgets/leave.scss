@@ -1,13 +1,13 @@
 // 各个 widget 共用的样式。面板、表格、按钮、输入框用自带主题的 Bootstrap 样式，这里只写主题里没有的部分。
-.leave-page { margin-top: 20px; }
-.leave-empty { padding: 48px 24px; }
+.leave-page { margin-top: 16px; }
+.leave-empty { padding: 32px 24px; }
 .leave-table {
   margin-bottom: 0;
   > thead > tr > th { border-bottom-width: 1px; }
   .leave-number { display: block; font-size: 12px; color: #4a5e65; }
 }
 .leave-tag {
-  display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 13px; white-space: nowrap;
+  display: inline-block; padding: 4px 8px; border-radius: 12px; font-size: 13px; white-space: nowrap;
   &.leave-tag-lg { padding: 4px 12px; font-size: 14px; vertical-align: middle; }
   &.leave-tag-pending { background-color: #f3dfa2; color: #4d3a00; }
   &.leave-tag-approved { background-color: #c6e0b8; color: #1f4600; }
@@ -21,11 +21,12 @@
   a { color: inherit; }
 }
 .has-error > label { color: inherit; }
-.leave-required { color: #b61c2d; font-size: 8px; vertical-align: middle; margin-right: 3px; }
-.leave-field-error { display: block; margin-top: 4px; padding: 3px 6px; border-radius: 2px; background-color: #f8c8ce; }
-.leave-section { border-top: 1px solid #d7e1e5; padding: 20px; }
+.leave-required { color: #b61c2d; font-size: 8px; vertical-align: middle; margin-right: 4px; }
+.leave-field-error { display: block; margin-top: 4px; padding: 4px 8px; border-radius: 4px; background-color: #f8c8ce; }
+.leave-section { border-top: 1px solid #d7e1e5; padding: 16px 15px; }
+.leave-actions { display: flex; gap: 8px; }
 .leave-drop {
-  display: block; margin: 10px 0 0; padding: 10px 16px 14px; border: 1px dashed #a9b9be; border-radius: 5px;
+  display: block; margin: 12px 0 0; padding: 12px 16px 16px; border: 1px dashed #a9b9be; border-radius: 4px;
   text-align: center; font-weight: normal; cursor: pointer;
   .fa { display: block; font-size: 44px; line-height: 1; color: #b6b6b6; }
   u { color: #1955be; }
@@ -35,18 +36,18 @@
 .leave-file { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; padding: 8px 12px; border: 1px solid #d7e1e5; border-radius: 4px; word-break: break-all; }
 .leave-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; }
 .leave-title { margin: 0 0 8px; font-size: 30px; font-weight: 500; }
-.leave-meta > span { margin-right: 20px; }
+.leave-meta > span { margin-right: 24px; }
 .leave-fields {
   margin: 16px 0 0; padding-top: 16px; border-top: 1px solid #d7e1e5;
   dt { font-size: 12px; font-weight: normal; color: #4a5e65; }
-  dd { margin-bottom: 14px; word-wrap: break-word; }
+  dd { margin-bottom: 16px; word-wrap: break-word; }
   .leave-reason { white-space: pre-wrap; }
 }
 .leave-decide { border-top: 1px solid #d7e1e5; padding-top: 16px; .btn { min-width: 120px; margin-right: 8px; } textarea { max-width: 640px; } }
 .leave-confirm { margin-top: 16px; padding: 12px 16px; border: 1px solid #d7e1e5; border-radius: 4px; background-color: #f3f8f9; p { margin: 0 0 12px; } .btn { min-width: 120px; margin-right: 8px; } }
 .leave-avatar { display: inline-block; width: 32px; height: 32px; border-radius: 16px; background-color: #c9d3d6; font-size: 11px; font-weight: 600; line-height: 32px; text-align: center; flex: 0 0 32px; }
-.leave-activity { display: flex; align-items: flex-start; margin-top: 14px; }
-.leave-activity-body { flex: 1 1 auto; min-width: 0; margin-left: 8px; padding: 8px 10px 10px; border: 1px solid #d7e1e5; border-radius: 8px; box-shadow: 0 2px 3px rgba(56, 56, 56, 0.12); }
+.leave-activity { display: flex; align-items: flex-start; margin-top: 16px; }
+.leave-activity-body { flex: 1 1 auto; min-width: 0; margin-left: 8px; padding: 8px 12px 12px; border: 1px solid #d7e1e5; border-radius: 8px; box-shadow: 0 2px 3px rgba(56, 56, 56, 0.12); }
 .leave-activity-who { font-size: 16px; }
 .leave-activity-time { float: right; font-size: 12px; }
 .leave-activity-text { margin-top: 4px; font-size: 13px; white-space: pre-wrap; word-wrap: break-word; }
