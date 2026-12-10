@@ -59,7 +59,7 @@ api.controller = function ($scope, $http, $q, $window, $timeout, $rootScope) {
         // 空对话的欢迎区。
         '.intro-panel { top: -40px; }',
         '.leave-intro { width: ' + COLUMN + '; text-align: center; color: #2e3d43; }',
-        '.leave-intro-avatar { display: inline-block; width: 48px; height: 48px; border-radius: 50%; background-color: #c9d3d6; font-size: 18px; font-weight: 600; line-height: 48px; }',
+        '.leave-intro-avatar { display: inline-block; width: 48px; height: 48px; border-radius: 50%; background: url("' + assistantAvatarSrc() + '") center / cover; }',
         '.leave-intro-title { margin: 14px 0 6px; font-size: 24px; font-weight: 500; }',
         '.leave-intro-text { margin-bottom: 24px; font-size: 15px; color: ' + MUTED + '; }',
         '.leave-intro-examples { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; max-width: 640px; margin: 0 auto; }',
