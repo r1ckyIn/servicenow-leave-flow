@@ -32,9 +32,10 @@ const sharedCss = Now.include('./widgets/leave.scss')
 // 页面级的 CSS 不限定在某个 widget 里，所以能作用到页头。
 // 页头左上角的标志：28px 的主题色圆角方块加白色四角星，和助手的头像同一套图形，画成 SVG 放在 data URI 里，作为 .navbar-brand 的背景图。
 // 左边 15px 是 Bootstrap 3 导航条的内边距，图标和文字之间 8px（15 + 28 + 8 = 51）。标题文字仍由 Portal 的标题「请假」提供。
+// 自带页头对品牌元素有自己的规则，实测不加 !important 时 padding-left 被压掉，文字和图标叠在一起；内层元素的负边距和偏移也要让开。
 // Fluent 文件里不能拼接字符串，所以和隐藏 Tours 的规则写在同一个字符串里。
 export const portalCss =
-    '.gtd-dropdown-container { display: none; } .navbar-brand { padding-left: 51px; background: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%2300566e%22%2F%3E%3Cpath%20d%3D%22M32%2014Q35.6%2030.4%2052%2034Q35.6%2037.6%2032%2054Q28.4%2037.6%2012%2034Q28.4%2030.4%2032%2014ZM48%207Q49.44%2013.56%2056%2015Q49.44%2016.44%2048%2023Q46.56%2016.44%2040%2015Q46.56%2013.56%2048%207Z%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E") no-repeat 15px center / 28px 28px; }'
+    '.gtd-dropdown-container { display: none; } .navbar .navbar-brand, .navbar-header .navbar-brand { padding-left: 51px !important; background: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%2300566e%22%2F%3E%3Cpath%20d%3D%22M32%2014Q35.6%2030.4%2052%2034Q35.6%2037.6%2032%2054Q28.4%2037.6%2012%2034Q28.4%2030.4%2032%2014ZM48%207Q49.44%2013.56%2056%2015Q49.44%2016.44%2048%2023Q46.56%2016.44%2040%2015Q46.56%2013.56%2048%207Z%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E") no-repeat 15px center / 28px 28px; } .navbar .navbar-brand > *, .navbar-header .navbar-brand > * { margin-left: 0 !important; left: auto !important; text-indent: 0 !important; }'
 
 const requestsWidget = SPWidget({
     $id: Now.ID['leave-widget-requests'],
