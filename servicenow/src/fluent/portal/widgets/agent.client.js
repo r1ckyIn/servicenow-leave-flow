@@ -135,6 +135,26 @@ api.controller = function ($scope, $http, $q, $window, $timeout, $rootScope) {
         return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
     }
 
+    // 助手的头像：主题色圆底加一大一小两颗白色四角星。星的四条边是向内凹的曲线，控制点离中心 0.18 倍半径。
+    function starPath(cx, cy, r) {
+        var k = r * 0.18
+        return (
+            'M' + cx + ' ' + (cy - r) +
+            'Q' + (cx + k) + ' ' + (cy - k) + ' ' + (cx + r) + ' ' + cy +
+            'Q' + (cx + k) + ' ' + (cy + k) + ' ' + cx + ' ' + (cy + r) +
+            'Q' + (cx - k) + ' ' + (cy + k) + ' ' + (cx - r) + ' ' + cy +
+            'Q' + (cx - k) + ' ' + (cy - k) + ' ' + cx + ' ' + (cy - r) + 'Z'
+        )
+    }
+
+    function assistantAvatarSrc() {
+        var svg =
+            '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">' +
+            '<circle cx="32" cy="32" r="32" fill="' + BRAND + '"/>' +
+            '<path d="' + starPath(28, 36, 17) + starPath(45, 19, 8) + '" fill="#fff"/></svg>'
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
+    }
+
     // 头像里的字：人名取每个词的首字母，和详情页的写法一致。
     function initials(name) {
         return String(name || '')
@@ -560,7 +580,7 @@ api.controller = function ($scope, $http, $q, $window, $timeout, $rootScope) {
         }
         // 组件自己有默认的宽高和按根字号算的字号，这里改成占满外层、正文 15px。
         chat.chatStyle = { width: '100%', height: '100%', border: 'none', backgroundColor: '#ffffff', fontSize: '15px' }
-        chat.avatars = { ai: { src: avatarSrc('假') }, user: { src: avatarSrc(initials(userName())) } }
+        chat.avatars = { ai: { src: assistantAvatarSrc() }, user: { src: avatarSrc(initials(userName())) } }
         chat.names = { ai: { text: '请假助手' }, user: { style: { display: 'none' } } }
         var bubble = { maxWidth: '78%', padding: '10px 14px', borderRadius: '18px', lineHeight: '1.55' }
         chat.messageStyles = {
